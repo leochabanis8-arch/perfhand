@@ -271,6 +271,58 @@ function recupererValidationsLocales(cheminFicheJoueur, local, remote) {
 }
 
 // Emplacement de la fiche : un profil individuel (même rattaché à un club) est dans playersPerso.
+// ── DUPLICATION DE SÉANCES ENTRE JOUEURS (club ET profils individuels) ──
+// Avant : seuls les joueurs de club (playerProfiles) étaient mis à jour — dupliquer une séance pour
+// un profil individuel (ex. Samir) ne faisait rien (l'écriture partait dans playerProfiles).
+function joueursPourDuplication(db, player) {
+  const pp = enTableau(db && db.playersPerso).filter(p => !p.archived);
+  const cl = enTableau(db && db.playerProfiles).filter(p => !p.archived);
+  const estPerso = pp.some(p => p.id === player.id);
+  const club = player.clubId || (estPerso ? null : 'usm');
+  const autres = [
+    ...cl.filter(p => club && (p.clubId || 'usm') === club),
+    ...pp.filter(p => estPerso || (club && p.clubId === club)),
+  ].filter(p => p && p.id && p.id !== player.id);
+  const vus = new Set();
+  return autres.filter(p => !vus.has(p.id) && vus.add(p.id))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+}
+// Quelle base utiliser : celle de l'appli (clubs + profils individuels) si le joueur y est, sinon celle
+// passée à l'écran (espace d'un préparateur / tenant, enregistré par son propre setDb).
+function contexteDuplication(dbEcran, dbAppli, player) {
+  const contient = d => !!d && [...enTableau(d.playersPerso), ...enTableau(d.playerProfiles)].some(p => p && p.id === player.id);
+  if (contient(dbAppli)) return { db: dbAppli, viaSetDb: false };
+  return { db: dbEcran || {}, viaSetDb: true };
+}
+// fn(listeActuelle, joueur) → nouvelle liste. Écrit au bon endroit (club ou profil individuel),
+// par fusion (aucune séance d'un autre appareil n'est perdue), et met à jour l'affichage.
+async function ecrireSeancesJoueurs(db, setDb, champ, ids, fn, viaSetDb) {
+  const res = { ok: 0, erreurs: [] };
+  const maj = { playerProfiles: {}, playersPerso: {} };
+  for (const id of ids) {
+    const perso = enTableau(db && db.playersPerso).find(p => p.id === id);
+    const clubP = perso ? null : enTableau(db && db.playerProfiles).find(p => p.id === id);
+    const joueur = perso || clubP;
+    if (!joueur) { res.erreurs.push(id + ' introuvable'); continue; }
+    const coll = perso ? 'playersPerso' : 'playerProfiles';
+    const avant = enTableau(joueur[champ]);
+    const apres = JSON.parse(JSON.stringify(fn(avant, joueur)));
+    try {
+      if (!viaSetDb) await enregistrerSeancesFusion('perfhand/' + coll + '/' + id + '/' + champ, avant, apres);
+      maj[coll][id] = apres; res.ok++;
+    } catch (e) { res.erreurs.push((joueur.name || id) + ' : ' + ((e && e.message) || e)); }
+  }
+  if (setDb) setDb(d => ({ ...d,
+    playerProfiles: (d.playerProfiles || []).map(p => maj.playerProfiles[p.id] ? { ...p, [champ]: maj.playerProfiles[p.id] } : p),
+    playersPerso: (d.playersPerso || []).map(p => maj.playersPerso[p.id] ? { ...p, [champ]: maj.playersPerso[p.id] } : p),
+  }));
+  return res;
+}
+function messageDuplication(res, quoi) {
+  if (!res.erreurs.length) return '✅ ' + quoi + ' — ' + res.ok + ' joueur(s).';
+  return (res.ok ? '⚠️ ' + quoi + ' pour ' + res.ok + ' joueur(s), mais ' : '❌ ') + 'échec pour : ' + res.erreurs.join(' ; ');
+}
+
 function cheminFiche(db, player) {
   const id = player && player.id;
   if ((db && db.playersPerso || []).some(p => p && p.id === id)) return 'perfhand/playersPerso/';

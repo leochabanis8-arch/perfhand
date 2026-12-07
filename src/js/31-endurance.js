@@ -952,6 +952,7 @@ function calcTempsSeance(seance, vma) {
 }
 
 function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
+  const { db: dbAppE } = typeof useApp === 'function' ? (useApp() || {}) : {}; // base complète (clubs + profils individuels) pour la duplication
   // Toujours lire les séances depuis le store live pour éviter les props périmées
   // (même correctif que MuscuView — sans ça, une validation peut sembler ne pas s'enregistrer)
   const { db: liveDbEndu } = typeof useApp === 'function' ? useApp() : { db: null };
@@ -1049,10 +1050,8 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
           return _h`<div>
             <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12, flexWrap:'wrap', gap:8 }}>
               <button class="btn btn-sm" onClick=${() => {
-                const clubId = player.clubId || 'usm';
-                const allProfiles = window.__perfhand_current_profiles || [];
-                const targets = allProfiles.filter(p => (p.clubId || 'usm') === clubId && p.id !== player.id);
-                if (!targets.length) { alert('Aucun autre joueur dans ce club.'); return; }
+                const targets = joueursPourDuplication(contexteDuplication(dbProp, dbAppE, player).db, player);
+                if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }
                 setDupeSelected(targets.map(p => p.id)); // tous cochés par défaut
                 setShowDupePicker(true);
               }}
@@ -1060,9 +1059,7 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
                 📋 Dupliquer vers...
               </button>
               ${showDupePicker && (() => {
-                const clubId = player.clubId || 'usm';
-                const allProfiles = window.__perfhand_current_profiles || [];
-                const targets = allProfiles.filter(p => (p.clubId || 'usm') === clubId && p.id !== player.id);
+                const targets = joueursPourDuplication(contexteDuplication(dbProp, dbAppE, player).db, player);
                 return _h`<div style=${{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
                   onClick=${() => setShowDupePicker(false)}>
                   <div style=${{ background:'#161616', border:'1px solid rgba(255,255,255,.1)', borderRadius:14, width:'100%', maxWidth:420, maxHeight:'80vh', display:'flex', flexDirection:'column' }}
@@ -1086,24 +1083,15 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
                       <button class="btn btn-sm" style=${{ flex:1 }} onClick=${() => setShowDupePicker(false)}>Annuler</button>
                       <button class="btn btn-sm btn-primary" style=${{ flex:1 }}
                         disabled=${dupeSelected.length===0}
-                        onClick=${() => {
+                        onClick=${async () => {
                           const selTargets = targets.filter(p => dupeSelected.includes(p.id));
                           if (!confirm('Dupliquer les ' + seances.length + ' séances endurance de ' + player.name + ' vers ' + selTargets.length + ' joueur(s) ?\n\nCeci écrasera leurs séances endurance existantes.')) return;
                           const now = Date.now();
-                          const newSeances = seances.map((s, i) => ({ ...s, id: now + i }));
-                          selTargets.forEach(p => {
-                            if (window.__perfhand_db) {
-                              window.__perfhand_db.ref('perfhand/playerProfiles/' + p.id + '/enduranceSeances').set(newSeances);
-                            }
-                          });
-                          setDb(d => ({
-                            ...d,
-                            playerProfiles: (d.playerProfiles||[]).map(p =>
-                              dupeSelected.includes(p.id) ? { ...p, enduranceSeances: newSeances } : p
-                            )
-                          }));
                           setShowDupePicker(false);
-                          alert('✅ ' + seances.length + ' séances endurance dupliquées vers ' + selTargets.length + ' joueur(s) !');
+                          const propres = seances.map(s => { const c = JSON.parse(JSON.stringify(s)); delete c.dateFaite; delete c.rpeReel; delete c.fatigue; return c; });
+                          const res = await ecrireSeancesJoueurs(contexteDuplication(dbProp, dbAppE, player).db, setDb, 'enduranceSeances', selTargets.map(p => p.id),
+                            (avant, p) => propres.map((s, i) => ({ ...s, id: now + '_' + i + '_' + p.id })), contexteDuplication(dbProp, dbAppE, player).viaSetDb);
+                          alert(messageDuplication(res, seances.length + ' séances endurance dupliquées'));
                         }}>
                         Dupliquer vers ${dupeSelected.length} joueur(s)
                       </button>

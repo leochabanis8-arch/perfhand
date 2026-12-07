@@ -411,10 +411,8 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
         <div style=${{ fontSize:15, fontWeight:700 }}>Séances de musculation</div>
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
               <button class="btn btn-sm" onClick=${() => {
-                const clubId = player.clubId || 'usm';
-                const allProfiles = window.__perfhand_current_profiles || [];
-                const targets = allProfiles.filter(p => (p.clubId || 'usm') === clubId && p.id !== player.id);
-                if (!targets.length) { alert('Aucun autre joueur dans ce club.'); return; }
+                const targets = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
+                if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }
                 setDupeSelected(targets.map(p => p.id));
                 setShowDupePicker(true);
               }}
@@ -422,9 +420,7 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
                 📋 Dupliquer vers...
               </button>
               ${showDupePicker && (() => {
-                const clubId = player.clubId || 'usm';
-                const allProfiles = window.__perfhand_current_profiles || [];
-                const targets = allProfiles.filter(p => (p.clubId || 'usm') === clubId && p.id !== player.id);
+                const targets = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
                 return _h`<div style=${{ position:'fixed', inset:0, background:'rgba(0,0,0,.75)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
                   onClick=${() => setShowDupePicker(false)}>
                   <div style=${{ background:'#161616', border:'1px solid rgba(255,255,255,.1)', borderRadius:14, width:'100%', maxWidth:420, maxHeight:'80vh', display:'flex', flexDirection:'column' }}
@@ -448,24 +444,15 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
                       <button class="btn btn-sm" style=${{ flex:1 }} onClick=${() => setShowDupePicker(false)}>Annuler</button>
                       <button class="btn btn-sm btn-primary" style=${{ flex:1 }}
                         disabled=${dupeSelected.length===0}
-                        onClick=${() => {
+                        onClick=${async () => {
                           const selTargets = targets.filter(p => dupeSelected.includes(p.id));
                           if (!confirm('Dupliquer les ' + seances.length + ' séances musculation de ' + player.name + ' vers ' + selTargets.length + ' joueur(s) ?\n\nCeci écrasera leurs séances musculation existantes.')) return;
                           const now = Date.now();
-                          const newSeances = seances.map((s, i) => ({ ...s, id: now + i }));
-                          selTargets.forEach(p => {
-                            if (window.__perfhand_db) {
-                              window.__perfhand_db.ref('perfhand/playerProfiles/' + p.id + '/muscuSeances').set(newSeances);
-                            }
-                          });
-                          setDb(d => ({
-                            ...d,
-                            playerProfiles: (d.playerProfiles||[]).map(p =>
-                              dupeSelected.includes(p.id) ? { ...p, muscuSeances: newSeances } : p
-                            )
-                          }));
+                          const propres = seances.map((s, i) => { const c = JSON.parse(JSON.stringify(s)); delete c.dateFaite; delete c.rpeReel; delete c.fatigue; return c; });
                           setShowDupePicker(false);
-                          alert('✅ ' + seances.length + ' séances musculation dupliquées vers ' + selTargets.length + ' joueur(s) !');
+                          const res = await ecrireSeancesJoueurs(contexteDuplication(db, liveDb, player).db, setDb, 'muscuSeances', selTargets.map(p => p.id),
+                            (avant, p) => propres.map((s, i) => ({ ...s, id: now + '_' + i + '_' + p.id })), contexteDuplication(db, liveDb, player).viaSetDb);
+                          alert(messageDuplication(res, seances.length + ' séances musculation dupliquées'));
                         }}>
                         Dupliquer vers ${dupeSelected.length} joueur(s)
                       </button>
@@ -476,9 +463,7 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
       </div>
 
       ${dupeSingleSeance && (() => {
-        const clubId = player.clubId || 'usm';
-        const allProfiles = window.__perfhand_current_profiles || [];
-        const others = allProfiles.filter(p => (p.clubId || 'usm') === clubId && p.id !== player.id);
+        const others = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
         // Le joueur lui-même est proposé en premier — pour recopier la séance (ex: sur une autre
         // date) et juste retoucher quelques détails, plutôt que de la refaire de zéro.
         const targets = [player, ...others];
@@ -506,23 +491,15 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
               <button class="btn btn-sm" style=${{ flex:1 }} onClick=${() => setDupeSingleSeance(null)}>Annuler</button>
               <button class="btn btn-sm btn-primary" style=${{ flex:1 }}
                 disabled=${dupeSelected.length===0}
-                onClick=${() => {
+                onClick=${async () => {
                   const selTargets = targets.filter(p => dupeSelected.includes(p.id));
                   const now = Date.now();
                   let safeSeance; try { safeSeance = JSON.parse(JSON.stringify(dupeSingleSeance)); } catch(e) { safeSeance = dupeSingleSeance; }
-                  delete safeSeance.dateFaite; delete safeSeance.rpeReel; delete safeSeance.fatigue;
-                  setDb(d => {
-                    const nextProfiles = (d.playerProfiles||[]).map(p => {
-                      if (!dupeSelected.includes(p.id)) return p;
-                      const newSeance = { ...safeSeance, id: now + '_' + p.id };
-                      const newList = [...(p.muscuSeances||[]), newSeance];
-                      if (window.__perfhand_db) window.__perfhand_db.ref('perfhand/playerProfiles/' + p.id + '/muscuSeances').set(newList);
-                      return { ...p, muscuSeances: newList };
-                    });
-                    return { ...d, playerProfiles: nextProfiles };
-                  });
+                  ['dateFaite','rpeReel','fatigue','notesJoueur','energie','sommeil','douleurs','humeur','stress','wellness'].forEach(k => delete safeSeance[k]);
                   setDupeSingleSeance(null);
-                  alert('✅ Séance "' + safeSeance.nom + '" dupliquée vers ' + selTargets.length + ' joueur(s) — charges adaptées à leur propre RM.');
+                  const res = await ecrireSeancesJoueurs(contexteDuplication(db, liveDb, player).db, setDb, 'muscuSeances', selTargets.map(p => p.id),
+                    (avant, p) => [...avant, { ...safeSeance, id: now + '_' + p.id }], contexteDuplication(db, liveDb, player).viaSetDb);
+                  alert(messageDuplication(res, 'Séance "' + safeSeance.nom + '" dupliquée (charges adaptées au 1RM de chacun)'));
                 }}>
                 Dupliquer vers ${dupeSelected.length} joueur(s)
               </button>
