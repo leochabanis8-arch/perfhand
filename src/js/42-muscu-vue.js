@@ -1,6 +1,6 @@
 
 
-function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
+function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, cheminCorbeille }) {
   if (!player) return _h`<div style=${{ padding:40, textAlign:"center", color:"rgba(255,255,255,.3)" }}>Chargement...</div>`;
   const [sousOnglet, setSousOnglet] = useState('seances');
   const [showAddSeance, setShowAddSeance] = useState(false);
@@ -19,6 +19,8 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
   const [showDupePicker, setShowDupePicker] = useState(false); // sélecteur de joueurs pour dupliquer
   const [dupeSelected, setDupeSelected] = useState([]); // ids sélectionnés
   const [dupeSingleSeance, setDupeSingleSeance] = useState(null); // séance individuelle à dupliquer (ajoute, n'écrase pas)
+  const [annulable, setAnnulable] = useState(null); // dernière séance supprimée (bandeau « Annuler »)
+  const corbeille = cheminCorbeille || (espaceTenant ? null : 'perfhand/corbeille');
 
   // Toujours lire les séances depuis le store live pour éviter les props périmées
   const { db: liveDb } = typeof useApp === 'function' ? useApp() : { db: null };
@@ -30,7 +32,9 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
   const seances = livePlayer.muscuSeances || [];
 
   function saveSeances(newSeances) {
-    if (window.__perfhand_db && player && player.id) {
+    // Espace d'un préparateur (tenant) : c'est son setDb qui enregistre dans tenants/… — ne rien écrire
+    // dans la base PerfHand (écriture refusée → message d'erreur, ou fiche parasite créée).
+    if (window.__perfhand_db && player && player.id && !espaceTenant) {
       // Fusion par séance dans la version serveur (voir enregistrerSeancesFusion)
       const path = cheminFiche(liveDb || db, player);
       enregistrerSeancesFusion(path + player.id + '/muscuSeances', seances, newSeances)
@@ -56,7 +60,13 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
     const newSeances = seances.map(s => s.id === id ? { ...s, ...upd } : s);
     saveSeances(newSeances); // saveSeances gère déjà Firebase correctement
   }
-  function deleteSeance(id) { if (confirm('Supprimer cette séance ?')) saveSeances(seances.filter(s => s.id !== id)); }
+  function deleteSeance(id) {
+    const s = seances.find(x => x.id === id);
+    if (!confirm('Supprimer cette séance ?\n\nElle restera récupérable 60 jours (bouton « 🗑️ Séances supprimées »).')) return;
+    saveSeances(seances.filter(x => x.id !== id));
+    if (s) mettreEnCorbeille(corbeille, s, 'muscu', player).then(setAnnulable);
+  }
+  function restaurerSeance(s) { saveSeances([...seances, s]); }
 
   function saveRessenti(id, ressenti) {
     saveSeances(seances.map(s => s.id === id ? { ...s, ...ressenti } : s));
@@ -409,7 +419,10 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone }) {
       ${isCoach ? _h`<div>
       <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
         <div style=${{ fontSize:15, fontWeight:700 }}>Séances de musculation</div>
+        ${React.createElement(BandeauAnnulerSuppression, { entree: annulable, onFermer: () => setAnnulable(null),
+          onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
+              ${React.createElement(PanneauCorbeille, { player, type: 'muscu', chemin: corbeille, seancesActuelles: seances, onRestaurer: restaurerSeance, rafraichir: annulable })}
               <button class="btn btn-sm" onClick=${() => {
                 const targets = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
                 if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }

@@ -73,6 +73,8 @@ regles = {
       # Suivi en direct des séances : le joueur publie sa progression, l'équipe la lit et lui écrit.
       "seancesLive": {".read": EQUIPE, ".write": EQUIPE, "$pid": {".read": joueur('$pid'), ".write": joueur('$pid')}},
       "tactiqueQuiz": {".read": MEMBRE, ".write": EQUIPE, "$play": {"$jid": {".write": joueur('$jid')}}},
+      # Corbeille des séances supprimées (restaurables 60 jours) : réservée à l'équipe.
+      "corbeille": {".read": EQUIPE, ".write": EQUIPE, ".indexOn": ["joueurId"]},
       "$autre": {".read": MEMBRE, ".write": EQUIPE},
     },
     "bibliothequeCustom": {".read": MEMBRE, ".write": MEMBRE},

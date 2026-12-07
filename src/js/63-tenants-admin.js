@@ -383,7 +383,7 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
             window.__perfhand_db.ref('tenants/' + tenantId + '/playersPerso').set(obj);
             setTenantDb(d => ({ ...d, playersPerso: list }));
           },
-          isCoach: true,
+          isCoach: true, espaceTenant: true, cheminCorbeille: 'tenants/' + tenantId + '/corbeille',
           db: { playerProfiles: [], playersPerso: tenantDb.playersPerso || [] }
         }) : null}
 
@@ -397,7 +397,7 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
             window.__perfhand_db.ref('tenants/' + tenantId + '/playersPerso').set(obj);
             setTenantDb(d => ({ ...d, playersPerso: list }));
           },
-          isCoach: true
+          isCoach: true, espaceTenant: true, cheminCorbeille: 'tenants/' + tenantId + '/corbeille', db: { playerProfiles: [], playersPerso: tenantDb.playersPerso || [] }
         }) : null}
 
         ${playerTab === 'info' ? _h`<${PlayerInfoTab} player=${livePlayer} onSave=${savePlayer} />` : null}

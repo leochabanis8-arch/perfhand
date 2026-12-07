@@ -951,7 +951,7 @@ function calcTempsSeance(seance, vma) {
   return null;
 }
 
-function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
+function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp, espaceTenant, cheminCorbeille }) {
   const { db: dbAppE } = typeof useApp === 'function' ? (useApp() || {}) : {}; // base complète (clubs + profils individuels) pour la duplication
   // Toujours lire les séances depuis le store live pour éviter les props périmées
   // (même correctif que MuscuView — sans ça, une validation peut sembler ne pas s'enregistrer)
@@ -965,10 +965,12 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
   const [wellnessSeance, setWellnessSeance] = useState(null); // popup wellness endurance
   const [showDupePicker, setShowDupePicker] = useState(false); // sélecteur de joueurs pour dupliquer
   const [dupeSelected, setDupeSelected] = useState([]); // ids sélectionnés
+  const [annulable, setAnnulable] = useState(null); // dernière séance supprimée (bandeau « Annuler »)
+  const corbeille = cheminCorbeille || (espaceTenant ? null : 'perfhand/corbeille');
 
   function saveSeances(newSeances) {
-    // Sync Firebase
-    if (window.__perfhand_db && player && player.id) {
+    // Sync Firebase (pas dans l'espace d'un préparateur : son setDb enregistre dans tenants/…)
+    if (window.__perfhand_db && player && player.id && !espaceTenant) {
       // Avant : l'emplacement dépendait de la présence d'un club — un profil individuel rattaché à un
       // club voyait ses validations d'endurance envoyées vers une fiche « club » inexistante (refusées).
       const path = cheminFiche(liveDbEndu, player);
@@ -1004,7 +1006,13 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
     setForm({ nom:'', type:'continu_ext', duree:30, intensite:'70-75% FCmax', distance:'', fcCible:'', format:'30_30', series:8, notes:'', rpeCible:6, datePrevu:'', modalite:'course', recup:'' });
   }
 
-  function deleteSeance(id) { if(confirm('Supprimer ?')) saveSeances(seances.filter(s=>s.id!==id)); }
+  function deleteSeance(id) {
+    const s = seances.find(x => x.id === id);
+    if (!confirm('Supprimer cette séance ?\n\nElle restera récupérable 60 jours (bouton « 🗑️ Séances supprimées »).')) return;
+    saveSeances(seances.filter(x => x.id !== id));
+    if (s) mettreEnCorbeille(corbeille, s, 'endurance', player).then(setAnnulable);
+  }
+  function restaurerSeance(s) { saveSeances([...seances, s]); }
 
   function markSeanceFaite(id) {
     saveSeances(seances.map(s => s.id===id ? {...s, dateFaite: localDateStr()} : s));
@@ -1049,6 +1057,9 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp }) {
             : player;
           return _h`<div>
             <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12, flexWrap:'wrap', gap:8 }}>
+              ${React.createElement(BandeauAnnulerSuppression, { entree: annulable, onFermer: () => setAnnulable(null),
+                onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
+              ${React.createElement(PanneauCorbeille, { player, type: 'endurance', chemin: corbeille, seancesActuelles: seances, onRestaurer: restaurerSeance, rafraichir: annulable })}
               <button class="btn btn-sm" onClick=${() => {
                 const targets = joueursPourDuplication(contexteDuplication(dbProp, dbAppE, player).db, player);
                 if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }

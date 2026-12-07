@@ -85,6 +85,13 @@
           }
         }
       },
+      "corbeille": {
+        ".read": "(auth != null && auth.token.email != null && (auth.token.email === 'leo.chabanis@gmail.com' || root.child('acces/equipe').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+        ".write": "(auth != null && auth.token.email != null && (auth.token.email === 'leo.chabanis@gmail.com' || root.child('acces/equipe').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))",
+        ".indexOn": [
+          "joueurId"
+        ]
+      },
       "$autre": {
         ".read": "(auth != null && ((auth != null && auth.token.email != null && (auth.token.email === 'leo.chabanis@gmail.com' || root.child('acces/equipe').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true)) || root.child('perfhand/codeSessions').child(auth.uid).exists() || root.child('tenantCodeSessions').child(auth.uid).exists() || (auth != null && auth.token.email != null && (root.child('acces/joueurs').child(auth.token.email.toLowerCase().replace('.', ',')).exists() || root.child('acces/joueursPerso').child(auth.token.email.toLowerCase().replace('.', ',')).exists() || root.child('acces/joueursTenant').child(auth.token.email.toLowerCase().replace('.', ',')).exists() || root.child('tenants_by_uid').child(auth.uid).exists()))))",
         ".write": "(auth != null && auth.token.email != null && (auth.token.email === 'leo.chabanis@gmail.com' || root.child('acces/equipe').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true))"
