@@ -37,10 +37,14 @@ function SemaineSeancesView({ groupes, chargerTenants }) {
 
   React.useEffect(() => {
     if (!chargerTenants || !window.__perfhand_db) return;
-    const ref = window.__perfhand_db.ref('tenants');
-    const cb = snap => setTenants(semaineEnTableau(snap.val()));
+    const ref = window.__perfhand_db.ref('tenants'), refA = window.__perfhand_db.ref('tenantsArchives');
+    let brut = [], arch = {};
+    const maj = () => setTenants(brut.filter(t => !arch[t.tenantId || t.id]));
+    const cb = snap => { brut = semaineEnTableau(snap.val()); maj(); };
+    const cbA = snap => { arch = snap.val() || {}; maj(); };
     ref.on('value', cb, () => setTenants([]));
-    return () => ref.off('value', cb);
+    refA.on('value', cbA, () => {});
+    return () => { ref.off('value', cb); refA.off('value', cbA); };
   }, [chargerTenants]);
 
   const tousGroupes = [

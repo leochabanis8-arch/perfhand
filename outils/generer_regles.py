@@ -103,6 +103,9 @@ regles = {
       ".read": "auth != null && auth.uid === $uid",
       ".write": ("auth != null && auth.uid === $uid && (!newData.exists() || (newData.child('tenantId').isString() && newData.child('code').isString() "
                  "&& root.child('tenants').child(newData.child('tenantId').val()).child('codes').child(newData.child('code').val()).child('playerId').val() === newData.child('playerId').val()))")}},
+    # Espaces préparateur archivés (le préparateur n'exerce plus) : seul le super admin archive / réactive,
+    # le préparateur et ses joueurs lisent l'état pour afficher « espace archivé ».
+    "tenantsArchives": {".read": ADMIN, "$tid": {".read": "auth != null", ".write": ADMIN}},
     "tg_notifications_sent": {".read": MEMBRE, ".write": MEMBRE},
   }
 }

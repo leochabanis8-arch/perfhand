@@ -9,6 +9,7 @@ function TenantPlayerView({ session }) {
   const [showWellness, setShowWellness] = useState(false);
   const [ficheExo, setFicheExo] = useState(null);
   const ficheDirecte = useRef(false); // fiche rangée sous son id : écriture directe, sans relire la liste
+  const archiveInfo = useArchiveTenant(session.tenantId);
 
   React.useEffect(() => {
     if (!window.__perfhand_db || !session.tenantId || !session.playerId) return;
@@ -75,6 +76,8 @@ function TenantPlayerView({ session }) {
     });
   }
 
+  if (archiveInfo) return React.createElement(EcranEspaceArchive, { logout,
+    texte: 'L\'espace de ton préparateur a été archivé : l\'appli n\'est plus disponible pour ton suivi. Tes données sont conservées.' });
   if (loading) return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', display:'flex', alignItems:'center', justifyContent:'center', color:'rgba(255,255,255,.3)' }}>Chargement...</div>`;
   if (!player) return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', display:'flex', alignItems:'center', justifyContent:'center', color:'rgba(255,255,255,.3)' }}>Profil introuvable</div>`;
 

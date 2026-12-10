@@ -27,6 +27,16 @@ function SuperAdminView() {
   const [loading, setLoading] = useState(true);
   const [selTenant, setSelTenant] = useState(null);
   const [impersonating, setImpersonating] = useState(null);
+  const [archives, setArchives] = useState({});
+  const [voirArchives, setVoirArchives] = useState(false);
+  React.useEffect(() => {
+    if (!window.__perfhand_db) return;
+    const ref = window.__perfhand_db.ref('tenantsArchives');
+    const cb = snap => setArchives(snap.val() || {});
+    ref.on('value', cb, () => setArchives({}));
+    return () => ref.off('value', cb);
+  }, []);
+  const estArchive = t => !!archives[t.tenantId || t.id];
 
   React.useEffect(() => {
     if (!window.__perfhand_db) return;
@@ -74,7 +84,7 @@ function SuperAdminView() {
       <!-- Stats -->
       <div style=${{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:24 }}>
         ${[
-          ['Tenants actifs', tenants.filter(t=>t.actif).length, '#4CAF50'],
+          ['Tenants actifs', tenants.filter(t=>t.actif && !estArchive(t)).length, '#4CAF50'],
           ['Total comptes', tenants.length, '#FFA420'],
           ['Sports', [...new Set(tenants.map(t=>t.sport))].length, '#38BDF8'],
           ['Ce mois', tenants.filter(t=>t.dateCreation && t.dateCreation.startsWith(new Date().toISOString().slice(0,7))).length, '#A78BFA'],
@@ -91,7 +101,8 @@ function SuperAdminView() {
         </div>
         ${loading ? _h`<div style=${{ padding:40, textAlign:'center', color:'rgba(255,255,255,.3)' }}>Chargement...</div>` : null}
         ${!loading && tenants.length === 0 ? _h`<div style=${{ padding:40, textAlign:'center', color:'rgba(255,255,255,.2)' }}>Aucun tenant inscrit</div>` : null}
-        ${tenants.map(t => _h`<div key=${t.id} style=${{ padding:'14px 20px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', gap:12 }}>
+        ${(liste => _h`<div>
+        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 20px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', gap:12 }}>
           <div style=${{ width:36, height:36, borderRadius:50, background:'#FFA420', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:14, color:'#000', flexShrink:0 }}>
             ${(t.nom||'?')[0].toUpperCase()}
           </div>
@@ -103,11 +114,47 @@ function SuperAdminView() {
           <div style=${{ background: t.actif ? 'rgba(76,175,80,.1)' : 'rgba(255,68,85,.1)', color: t.actif ? '#4CAF50' : '#FF4455', borderRadius:6, padding:'3px 8px', fontSize:9, fontWeight:700 }}>
             ${t.actif ? 'ACTIF' : 'INACTIF'}
           </div>
+          ${estArchive(t)
+            ? _h`<button onClick=${() => archiverTenant(t, false)} title="Réactiver cet espace"
+                style=${{ background:'rgba(76,175,80,.1)', border:'1px solid rgba(76,175,80,.35)', color:'#4CAF50', borderRadius:8, padding:'5px 10px', cursor:'pointer', fontSize:11, fontWeight:600 }}>↩ Réactiver</button>`
+            : _h`<button onClick=${() => archiverTenant(t, true)} title="Archiver : le préparateur n'exerce plus (rien n'est effacé)"
+                style=${{ background:'rgba(255,255,255,.04)', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.6)', borderRadius:8, padding:'5px 10px', cursor:'pointer', fontSize:11 }}>🗄 Archiver</button>`}
           <button onClick=${() => setImpersonating(t)}
             style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'5px 12px', cursor:'pointer', fontSize:11, fontWeight:600 }}>
             Accéder →
           </button>
         </div>`)}
+        </div>`)(tenants.filter(t => !estArchive(t)))}
+        ${tenants.some(estArchive) ? _h`<div>
+          <button onClick=${() => setVoirArchives(v => !v)}
+            style=${{ width:'100%', textAlign:'left', padding:'12px 20px', background:'rgba(255,255,255,.02)', border:'none', borderTop:'1px solid #222', color:'rgba(255,255,255,.5)', cursor:'pointer', fontSize:12, fontWeight:700 }}>
+            🗄 ${tenants.filter(estArchive).length} espace(s) archivé(s) ${voirArchives ? '▲' : '▼'}
+          </button>
+          ${voirArchives ? (liste => _h`<div style=${{ opacity:.75 }}>
+        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 20px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', gap:12 }}>
+          <div style=${{ width:36, height:36, borderRadius:50, background:'#FFA420', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:14, color:'#000', flexShrink:0 }}>
+            ${(t.nom||'?')[0].toUpperCase()}
+          </div>
+          <div style=${{ flex:1 }}>
+            <div style=${{ fontSize:13, fontWeight:700 }}>${t.nom}</div>
+            <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)' }}>${t.email} · ${t.sport || 'Sport non défini'} · ${t.structure || '—'}</div>
+          </div>
+          <div style=${{ fontSize:10, color:'rgba(255,255,255,.3)', marginRight:12 }}>Inscrit le ${t.dateCreation || '—'}</div>
+          <div style=${{ background: t.actif ? 'rgba(76,175,80,.1)' : 'rgba(255,68,85,.1)', color: t.actif ? '#4CAF50' : '#FF4455', borderRadius:6, padding:'3px 8px', fontSize:9, fontWeight:700 }}>
+            ${t.actif ? 'ACTIF' : 'INACTIF'}
+          </div>
+          ${estArchive(t)
+            ? _h`<button onClick=${() => archiverTenant(t, false)} title="Réactiver cet espace"
+                style=${{ background:'rgba(76,175,80,.1)', border:'1px solid rgba(76,175,80,.35)', color:'#4CAF50', borderRadius:8, padding:'5px 10px', cursor:'pointer', fontSize:11, fontWeight:600 }}>↩ Réactiver</button>`
+            : _h`<button onClick=${() => archiverTenant(t, true)} title="Archiver : le préparateur n'exerce plus (rien n'est effacé)"
+                style=${{ background:'rgba(255,255,255,.04)', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.6)', borderRadius:8, padding:'5px 10px', cursor:'pointer', fontSize:11 }}>🗄 Archiver</button>`}
+          <button onClick=${() => setImpersonating(t)}
+            style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'5px 12px', cursor:'pointer', fontSize:11, fontWeight:600 }}>
+            Accéder →
+          </button>
+        </div>`)}
+          </div>`)(tenants.filter(estArchive)) : null}
+        </div>` : null}
       </div>
     </div>
   </div>`;
@@ -127,6 +174,7 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
   const [editSettings, setEditSettings] = useState(null);
 
   const tenantId = tenant.tenantId || tenant.id;
+  const archiveInfo = useArchiveTenant(tenantId);
 
   React.useEffect(() => {
     if (!window.__perfhand_db || !tenantId) return;
@@ -203,6 +251,8 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
   const players = tenantDb.playersPerso || [];
   const clubs = tenantDb.clubs || [];
   const livePlayer = selPlayer ? players.find(p => p.id === selPlayer.id) || selPlayer : null;
+  if (archiveInfo && !superAdmin) return React.createElement(EcranEspaceArchive, { logout,
+    texte: 'Ton espace PerfHand a été archivé' + (archiveInfo.archiveLe ? ' le ' + archiveInfo.archiveLe : '') + '. Tes données (joueurs, séances) sont conservées. Pour le réactiver, contacte Léo.' });
 
   return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', color:'#fff', fontFamily:'Inter,sans-serif' }}>
     <!-- Header -->
@@ -210,6 +260,7 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
       <div style=${{ display:'flex', alignItems:'center', gap:12 }}>
         <div style=${{ fontSize:18, fontWeight:800 }}><span style=${{ color:'#FFA420' }}>PERF</span>HAND</div>
         <div style=${{ fontSize:12, color:'rgba(255,255,255,.4)' }}>${tenant.nom || tenant.name}</div>
+        ${superAdmin && archiveInfo ? _h`<span style=${{ fontSize:10, fontWeight:800, color:'#FF4455', background:'rgba(255,68,85,.1)', border:'1px solid rgba(255,68,85,.3)', borderRadius:6, padding:'3px 8px' }}>🗄 ARCHIVÉ</span>` : null}
         ${superAdmin ? _h`<button onClick=${onBack} style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'4px 10px', cursor:'pointer', fontSize:10 }}>← Super Admin</button>` : null}
       </div>
       <button class="btn" style=${{ fontSize:11 }} onClick=${logout}>Déconnexion</button>
@@ -701,3 +752,41 @@ function PlayerMuscuTab({ player, onAddSeance, onDeleteSeance, onUpdateSeance })
     </div>` : null}
   </div>`;
 }
+
+// ── ARCHIVAGE D'UN ESPACE PRÉPARATEUR (tenant) ─────────────────────────────────
+// Le préparateur n'exerce plus : le super admin archive son espace. Rien n'est effacé (joueurs,
+// séances, codes) ; le préparateur et ses joueurs voient « espace archivé » au lieu de l'appli,
+// et le super admin peut le réactiver à tout moment. Marqueur : tenantsArchives/{tenantId}.
+function useArchiveTenant(tenantId) {
+  const [info, setInfo] = useState(undefined); // undefined = en cours de lecture, null = actif
+  React.useEffect(() => {
+    if (!window.__perfhand_db || !tenantId) { setInfo(null); return; }
+    const ref = window.__perfhand_db.ref('tenantsArchives/' + tenantId);
+    const cb = snap => setInfo(snap.val() || null);
+    ref.on('value', cb, () => setInfo(null));
+    return () => ref.off('value', cb);
+  }, [tenantId]);
+  return info;
+}
+function EcranEspaceArchive({ texte, logout }) {
+  return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', color:'#fff', fontFamily:'Inter,sans-serif', display:'flex', alignItems:'center', justifyContent:'center', padding:24 }}>
+    <div style=${{ maxWidth:420, textAlign:'center', background:'#1A1A1A', border:'1px solid #2A2A2A', borderRadius:14, padding:'28px 24px' }}>
+      <div style=${{ fontSize:36, marginBottom:10 }}>🗄</div>
+      <div style=${{ fontSize:17, fontWeight:800, marginBottom:10 }}>Espace archivé</div>
+      <div style=${{ fontSize:13, color:'rgba(255,255,255,.6)', lineHeight:1.6, marginBottom:18 }}>${texte}</div>
+      <button class="btn" onClick=${logout}>Déconnexion</button>
+    </div>
+  </div>`;
+}
+function archiverTenant(t, archiver) {
+  if (!window.__perfhand_db) return;
+  const nom = t.nom || t.name || t.id;
+  const msg = archiver
+    ? 'Archiver l\'espace de ' + nom + ' ?\n\nSes joueurs, séances et données sont CONSERVÉS. ' + nom + ' et ses joueurs ne pourront plus utiliser l\'appli (écran « espace archivé »). Tu pourras le réactiver à tout moment.'
+    : 'Réactiver l\'espace de ' + nom + ' ? ' + nom + ' et ses joueurs retrouveront l\'accès.';
+  if (!confirm(msg)) return;
+  const ref = window.__perfhand_db.ref('tenantsArchives/' + (t.tenantId || t.id));
+  (archiver ? ref.set({ archiveLe: localDateStr(), nom }) : ref.remove())
+    .catch(e => alert('Impossible : ' + ((e && e.message) || e)));
+}
+
