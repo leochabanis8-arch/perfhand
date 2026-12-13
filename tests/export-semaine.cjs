@@ -57,7 +57,7 @@ let ko = 0; const V = (l, ok, x = '') => { if (!ok) ko++; console.log(`  ${ok ? 
   const brut = fs.readFileSync(SORTIE, 'latin1');
   V('PDF : le lien vidéo est cliquable', /\/URI\s*\(https:\/\/youtu\.be\/SEdqd1n0cvg\)/.test(brut));
   V('PDF : superset visible (bloc A, 3 tours, ordre A1 > A2, repos après le tour)', /SUPERSET A/.test(txt) && /3 TOURS/.test(txt) && /Enchaîner A1 > A2 sans pause/.test(txt) && /repos 1min30 après le tour/.test(txt) && /SANS/.test(txt), txt.slice(0, 1500));
-  V('PDF : légende superset / EMOM et bloc EMOM', /COMMENT LIRE TES SÉANCES/.test(txt) && /Fais les exercices du bloc/.test(txt) && /EMOM\s+·\s+8 MIN/.test(txt));
+  V('PDF : légende superset / EMOM et bloc EMOM', /COMMENT LIRE TES SÉANCES/.test(txt) && /Fais les exercices du bloc/.test(txt) && /EMOM\s+8 MIN/.test(txt));
   V('PDF : le mot du coach en tête de séance', /LE MOT DU COACH/.test(txt));
   V('PDF : séance hors semaine absente', !/Hors semaine/.test(txt));
   V('aucune erreur JavaScript', !s.errs.length, JSON.stringify(s.errs).slice(0, 200));
