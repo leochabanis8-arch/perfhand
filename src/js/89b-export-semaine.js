@@ -240,9 +240,10 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
           remplir(simple ? teinte(ORANGE, 0.12) : c); doc.roundedRect(M, y, CW, hHead, 7, 7, 'F'); doc.rect(M, y + hHead - 8, CW, 8, 'F');
           if (simple) { remplir(ORANGE); doc.rect(M, y + 7, 3, hHead - 7, 'F'); }
           let titre, sous = '';
-          if (b.type === 'superset') { titre = 'SUPERSET ' + (b.id || ''); sous = nomBloc; }
+          const brut = String(premier.blocNom || '');
+          if (b.type === 'superset') { titre = (/gainage/i.test(brut) ? 'GAINAGE · ' : '') + (b.items.length >= 3 ? 'CIRCUIT ' : 'SUPERSET ') + (b.id || ''); sous = nomBloc.replace(/^gainage\s*[—-]\s*/i, ''); }
           else if (b.type === 'dropset') { titre = 'DROPSET ' + (b.id || ''); sous = nomBloc; }
-          else if (b.type === 'emom') { titre = 'EMOM  ·  ' + (premier.emomDuree || 10) + ' MIN'; sous = nomBloc || 'Au top de chaque minute'; }
+          else if (b.type === 'emom') { titre = (/finisher/i.test(brut) ? 'FINISHER  ·  ' : '') + 'EMOM ' + (premier.emomDuree || 10) + ' MIN'; sous = /finisher/i.test(brut) ? brut.replace(/^finisher\s*[—-]?\s*/i, '').replace(/^./, m => m.toUpperCase()) + ' · au top de chaque minute' : (nomBloc || 'Au top de chaque minute'); }
           else { titre = (nomBloc || 'EXERCICES').toUpperCase(); }
           if (groupe) { // pastille avec la lettre du bloc
             remplir([255, 255, 255]); doc.circle(M + 19, y + 17, 10, 'F');
@@ -327,7 +328,7 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
         apresSeance();
         if (exos.length) {
           y += 4;
-          if (y > H - 80) { doc.addPage(); y = 40; }
+          if (y > H - 170) { doc.addPage(); y = 40; } // le titre des fiches ne reste pas seul en bas de page
           doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(120, 120, 126);
           if (exos.some(ex => { const md = medias.get(ex) || {}; return md.image || md.video || md.lien || ((md.biblio || {}).notes && !/^ajouté depuis/i.test(String(md.biblio.notes))); })) {
             doc.text(T('FICHES EXERCICES — image ou vidéo de référence et technique'), M, y); y += 10;
