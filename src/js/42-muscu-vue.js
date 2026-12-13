@@ -423,6 +423,7 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
           onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
               ${React.createElement(PanneauCorbeille, { player, type: 'muscu', chemin: corbeille, seancesActuelles: seances, onRestaurer: restaurerSeance, rafraichir: annulable })}
+              ${React.createElement(BoutonImportSeances, { player, type: 'muscu', seancesActuelles: seances, onImporter: liste => saveSeances([...seances, ...liste]) })}
               <button class="btn btn-sm" onClick=${() => {
                 const targets = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
                 if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }

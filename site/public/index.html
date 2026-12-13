@@ -17608,6 +17608,7 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
           onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
               ${React.createElement(PanneauCorbeille, { player, type: 'muscu', chemin: corbeille, seancesActuelles: seances, onRestaurer: restaurerSeance, rafraichir: annulable })}
+              ${React.createElement(BoutonImportSeances, { player, type: 'muscu', seancesActuelles: seances, onImporter: liste => saveSeances([...seances, ...liste]) })}
               <button class="btn btn-sm" onClick=${() => {
                 const targets = joueursPourDuplication(contexteDuplication(db, liveDb, player).db, player);
                 if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }
@@ -34968,6 +34969,53 @@ function PanneauCorbeille({ player, type, chemin, seancesActuelles, onRestaurer,
         </div>
       </div>
     </div>` : null}
+  </span>`;
+}
+
+// ── IMPORT DE SÉANCES DEPUIS UN FICHIER ────────────────────────────────────────
+// Séances préparées hors de l'appli (ex. cycle généré à partir de l'historique du joueur) :
+// fichier JSON { format: 'perfhand-seances', joueurId, joueurNom, seances: [...] } (ou un simple tableau).
+// Les séances sont AJOUTÉES (rien n'est écrasé) ; une séance déjà présente (même identifiant)
+// n'est pas ajoutée deux fois — importer deux fois le même fichier est donc sans danger.
+function lireFichierSeances(texte) {
+  const d = JSON.parse(texte);
+  const seances = Array.isArray(d) ? d : (d && Array.isArray(d.seances) ? d.seances : null);
+  if (!seances) throw new Error('Ce fichier ne contient pas de séances.');
+  const valides = seances.filter(s => s && typeof s === 'object' && s.nom && Array.isArray(s.exercices));
+  if (!valides.length) throw new Error('Aucune séance valide dans ce fichier.');
+  return { seances: valides, joueurId: !Array.isArray(d) && d.joueurId, joueurNom: !Array.isArray(d) && d.joueurNom, type: (!Array.isArray(d) && d.type) || 'muscu' };
+}
+function BoutonImportSeances({ player, seancesActuelles, onImporter, type }) {
+  const ref = useRef(null);
+  const choisir = async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    let lu;
+    try { lu = lireFichierSeances(await f.text()); } catch (err) { alert('Import impossible : ' + ((err && err.message) || err)); return; }
+    if ((lu.type || 'muscu') !== (type || 'muscu')) { alert('Ce fichier contient des séances « ' + lu.type + ' » : importe-le depuis l\'onglet correspondant.'); return; }
+    if (lu.joueurId && lu.joueurId !== player.id &&
+        !confirm('⚠️ Ce fichier a été préparé pour ' + (lu.joueurNom || lu.joueurId) + ', pas pour ' + player.name + '.\n\nL\'importer quand même ?')) return;
+    const ids = new Set((seancesActuelles || []).map(s => String(s && s.id)));
+    const nouvelles = lu.seances.filter(s => !ids.has(String(s.id)));
+    const deja = lu.seances.length - nouvelles.length;
+    if (!nouvelles.length) { alert('Ces ' + lu.seances.length + ' séances sont déjà dans la fiche de ' + player.name + ' : rien à ajouter.'); return; }
+    const liste = nouvelles.map(s => '• ' + (s.datePrevu || 'sans date') + ' — ' + s.nom).join('\n');
+    if (!confirm('Ajouter ' + nouvelles.length + ' séance(s) à ' + player.name + ' ?\n\n' + liste + (deja ? '\n\n(' + deja + ' déjà présente(s), ignorée(s))' : '') + '\n\nLes séances existantes ne sont pas modifiées.')) return;
+    const n0 = Date.now();
+    onImporter(nouvelles.map((s, i) => {
+      const c = JSON.parse(JSON.stringify(s));
+      ['dateFaite', 'rpeReel', 'fatigue', 'notesJoueur'].forEach(k => delete c[k]);
+      if (c.id == null) c.id = n0 + i;
+      if (!c.dateCreation) c.dateCreation = localDateStr();
+      return c;
+    }));
+    alert('✅ ' + nouvelles.length + ' séance(s) ajoutée(s) à ' + player.name + '.');
+  };
+  return _h`<span>
+    <input ref=${ref} type="file" accept=".json,application/json" style=${{ display: 'none' }} onChange=${choisir} />
+    <button class="btn btn-sm" onClick=${() => ref.current && ref.current.click()} title="Ajouter des séances depuis un fichier préparé (rien n'est écrasé)"
+      style=${{ background: 'rgba(56,189,248,.08)', border: '1px solid rgba(56,189,248,.3)', color: '#38BDF8' }}>📥 Importer des séances</button>
   </span>`;
 }
 
