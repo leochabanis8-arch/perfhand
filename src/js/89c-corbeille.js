@@ -117,8 +117,10 @@ function PanneauCorbeille({ player, type, chemin, seancesActuelles, onRestaurer,
 // ── IMPORT DE SÉANCES DEPUIS UN FICHIER ────────────────────────────────────────
 // Séances préparées hors de l'appli (ex. cycle généré à partir de l'historique du joueur) :
 // fichier JSON { format: 'perfhand-seances', joueurId, joueurNom, seances: [...] } (ou un simple tableau).
-// Les séances sont AJOUTÉES (rien n'est écrasé) ; une séance déjà présente (même identifiant)
-// n'est pas ajoutée deux fois — importer deux fois le même fichier est donc sans danger.
+// Les séances sont AJOUTÉES (rien d'autre n'est touché). Une séance déjà présente (même identifiant) :
+//  - pas encore faite → remplacée par la nouvelle version (correction d'un cycle déjà importé) ;
+//  - déjà validée par le joueur → jamais modifiée.
+// Importer deux fois le même fichier est donc sans danger.
 function lireFichierSeances(texte) {
   const d = JSON.parse(texte);
   const seances = Array.isArray(d) ? d : (d && Array.isArray(d.seances) ? d.seances : null);
@@ -138,21 +140,39 @@ function BoutonImportSeances({ player, seancesActuelles, onImporter, type }) {
     if ((lu.type || 'muscu') !== (type || 'muscu')) { alert('Ce fichier contient des séances « ' + lu.type + ' » : importe-le depuis l\'onglet correspondant.'); return; }
     if (lu.joueurId && lu.joueurId !== player.id &&
         !confirm('⚠️ Ce fichier a été préparé pour ' + (lu.joueurNom || lu.joueurId) + ', pas pour ' + player.name + '.\n\nL\'importer quand même ?')) return;
-    const ids = new Set((seancesActuelles || []).map(s => String(s && s.id)));
-    const nouvelles = lu.seances.filter(s => !ids.has(String(s.id)));
-    const deja = lu.seances.length - nouvelles.length;
-    if (!nouvelles.length) { alert('Ces ' + lu.seances.length + ' séances sont déjà dans la fiche de ' + player.name + ' : rien à ajouter.'); return; }
-    const liste = nouvelles.map(s => '• ' + (s.datePrevu || 'sans date') + ' — ' + s.nom).join('\n');
-    if (!confirm('Ajouter ' + nouvelles.length + ' séance(s) à ' + player.name + ' ?\n\n' + liste + (deja ? '\n\n(' + deja + ' déjà présente(s), ignorée(s))' : '') + '\n\nLes séances existantes ne sont pas modifiées.')) return;
-    const n0 = Date.now();
-    onImporter(nouvelles.map((s, i) => {
+    const actuelles = (seancesActuelles || []).filter(Boolean);
+    const parId = new Map(actuelles.map(s => [String(s.id), s]));
+    const propre = (s, i) => {
       const c = JSON.parse(JSON.stringify(s));
       ['dateFaite', 'rpeReel', 'fatigue', 'notesJoueur'].forEach(k => delete c[k]);
-      if (c.id == null) c.id = n0 + i;
+      if (c.id == null) c.id = Date.now() + i;
       if (!c.dateCreation) c.dateCreation = localDateStr();
       return c;
-    }));
-    alert('✅ ' + nouvelles.length + ' séance(s) ajoutée(s) à ' + player.name + '.');
+    };
+    const ajouts = [], majs = [], faites = [], identiques = [];
+    lu.seances.forEach((s, i) => {
+      const ex = s.id != null ? parId.get(String(s.id)) : null;
+      if (!ex) ajouts.push(propre(s, i));
+      else if (ex.dateFaite) faites.push(s);
+      else {
+        const c = propre(s, i);
+        const pareil = JSON.stringify({ ...ex, dateCreation: null, seqNum: null }) === JSON.stringify({ ...ex, ...c, dateCreation: null, seqNum: null });
+        if (pareil) identiques.push(s); else majs.push({ ...ex, ...c });
+      }
+    });
+    if (!ajouts.length && !majs.length) {
+      alert('Ces ' + lu.seances.length + ' séances sont déjà dans la fiche de ' + player.name + ' : rien à ajouter ni à mettre à jour.' + (faites.length ? '\n(' + faites.length + ' déjà faite(s) : jamais modifiées)' : ''));
+      return;
+    }
+    const lignes = s => s.map(x => '• ' + (x.datePrevu || 'sans date') + ' — ' + x.nom).join('\n');
+    let msg = '';
+    if (ajouts.length) msg += 'Ajouter ' + ajouts.length + ' séance(s) à ' + player.name + ' :\n' + lignes(ajouts) + '\n\n';
+    if (majs.length) msg += 'Mettre à jour ' + majs.length + ' séance(s) déjà importée(s), pas encore faite(s) :\n' + lignes(majs) + '\n\n';
+    if (faites.length) msg += faites.length + ' séance(s) déjà faite(s) : pas modifiée(s).\n\n';
+    if (!confirm(msg + 'Les autres séances ne sont pas touchées. Continuer ?')) return;
+    const idsMaj = new Map(majs.map(m => [String(m.id), m]));
+    onImporter([...actuelles.map(s => idsMaj.get(String(s.id)) || s), ...ajouts]);
+    alert('✅ ' + player.name + ' : ' + [ajouts.length && ajouts.length + ' séance(s) ajoutée(s)', majs.length && majs.length + ' mise(s) à jour'].filter(Boolean).join(', ') + '.');
   };
   return _h`<span>
     <input ref=${ref} type="file" accept=".json,application/json" style=${{ display: 'none' }} onChange=${choisir} />

@@ -35,6 +35,17 @@ let ko = 0; const V = (l, ok, x = '') => { if (!ok) ko++; console.log(`  ${ok ? 
   await importer();
   l = arr(await get('perfhand/playersPerso/perso-q/muscuSeances'));
   V('second import du même fichier : aucun doublon', l.length === 3 && s.dialogs.some(d => /déjà dans la fiche/.test(d)), String(l.length));
+  // Nouvelle version du même fichier : la séance pas encore faite est mise à jour, la séance faite n'est pas touchée
+  await fetch(`${DB}/perfhand/playersPerso/perso-q/muscuSeances.json?ns=${NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' },
+    body: JSON.stringify(l.map(x => x.id === 9002 ? { ...x, dateFaite: '2026-12-15', rpeReel: 6 } : x)) });
+  await s.p.waitForTimeout(1500);
+  fs.writeFileSync(fichier, JSON.stringify({ format: 'perfhand-seances', type: 'muscu', joueurId: 'perso-q', joueurNom: 'Quentin Test', seances: [
+    { id: 9001, nom: 'Tirage final v2', datePrevu: '2026-12-14', rpeCible: 8, exercices: [{ nom: 'Rowing barre', series: '4', reps: '6', charge: '85kg', repos: '2min30' }] },
+    { id: 9002, nom: 'Poussée finale v2', datePrevu: '2026-12-15', rpeCible: 7, exercices: [] }] }));
+  await importer();
+  l = arr(await get('perfhand/playersPerso/perso-q/muscuSeances'));
+  V('ré-import corrigé : séance pas encore faite mise à jour', l.length === 3 && l.some(x => x.id === 9001 && x.nom === 'Tirage final v2' && x.exercices[0].reps === '6'), l.map(x => x.nom).join(','));
+  V('ré-import corrigé : séance déjà faite jamais modifiée', l.some(x => x.id === 9002 && x.nom === 'Poussée finale' && x.dateFaite === '2026-12-15'));
   // Fichier préparé pour un autre joueur → alerte (acceptée automatiquement par le test)
   fs.writeFileSync(fichier, JSON.stringify({ format: 'perfhand-seances', joueurId: 'perso-autre', joueurNom: 'Samir', seances: [{ id: 9003, nom: 'Séance de Samir', datePrevu: '2026-12-16', exercices: [] }] }));
   await importer();
