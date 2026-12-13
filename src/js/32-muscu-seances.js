@@ -346,13 +346,31 @@ function MuscuSeanceEditor({ seance, onSave, onClose, player }) {
       return n;
     }));
   }
-  function changerSeries(i, v) {
-    const ex = form.exercices[i];
+  // Nombre de séries d'un exercice (avec son détail par série s'il en a un)
+  function avecSeries(e, v) {
     const nb = parseInt(v);
-    if (!ex || !ex.chargeDetails || !ex.chargeDetails.length || !(nb >= 1 && nb <= 20)) return updEx(i, 'series', v);
-    majDetails(i, rows => {
-      while (rows.length < nb) rows.push({ ...rows[rows.length - 1] });
-      return rows.slice(0, nb);
+    if (!e.chargeDetails || !e.chargeDetails.length || !(nb >= 1 && nb <= 20)) return { ...e, series: v };
+    const rows = e.chargeDetails.map(d => ({ ...d }));
+    while (rows.length < nb) rows.push({ ...rows[rows.length - 1] });
+    return avecDetails(e, rows.slice(0, nb));
+  }
+  // Un SUPERSET s'enchaîne : tous ses exercices ont le même nombre de séries (= nombre de tours).
+  function indicesSuperset(exs, i) {
+    const e = exs[i];
+    if (!e || e.groupeType !== 'superset' || !e.groupeId) return [i];
+    return exs.map((x, j) => j).filter(j => exs[j].groupeType === 'superset' && exs[j].groupeId === e.groupeId);
+  }
+  function changerSeries(i, v) {
+    setForm(f => {
+      const cibles = indicesSuperset(f.exercices, i);
+      return { ...f, exercices: f.exercices.map((e, j) => cibles.includes(j) ? avecSeries(e, v) : e) };
+    });
+  }
+  function alignerSeriesSuperset(i) {
+    setForm(f => {
+      const cibles = indicesSuperset(f.exercices, i);
+      const v = f.exercices[cibles[0]].series;
+      return { ...f, exercices: f.exercices.map((e, j) => cibles.includes(j) ? avecSeries(e, v) : e) };
     });
   }
   function addEx() {
@@ -436,7 +454,11 @@ function MuscuSeanceEditor({ seance, onSave, onClose, player }) {
         letter = exs[i-1].groupeId;
       }
       exs[i] = { ...cur, groupeType: type, groupeId: letter };
-      // Also group next ex if it's not grouped yet
+      // Superset : l'exercice qui rejoint le bloc prend le même nombre de séries que les autres
+      if (type === 'superset') {
+        const autres = exs.map((x, j) => j).filter(j => j !== i && exs[j].groupeType === 'superset' && exs[j].groupeId === letter);
+        if (autres.length) exs[i] = avecSeries(exs[i], exs[autres[0]].series);
+      }
       return { ...f, exercices: exs };
     });
   }
@@ -622,6 +644,11 @@ function MuscuSeanceEditor({ seance, onSave, onClose, player }) {
             <span style=${{ fontSize:11, fontWeight:900, color:col, letterSpacing:1.5 }}>${label} ${ex.groupeId}</span>
             <span style=${{ fontSize:9.5, color:col, opacity:.8, fontStyle:'italic' }}>${desc}</span>
           </div>
+          ${isSuper && new Set(groupIdxs.map(j => String(form.exercices[j].series))).size > 1 ? _h`<div style=${{ background:'rgba(255,68,85,.1)', borderBottom:'1px solid rgba(255,68,85,.3)', padding:'7px 12px', display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', fontSize:11, color:'#FF8A8A' }}>
+            ⚠ Séries différentes (${groupIdxs.map(j => form.exercices[j].series || '?').join(' / ')}) : un superset s'enchaîne, il faut le même nombre de séries partout.
+            <button class="btn btn-sm" onClick=${() => alignerSeriesSuperset(groupIdxs[0])}
+              style=${{ background:'rgba(255,164,32,.15)', border:'1px solid rgba(255,164,32,.4)', color:'#FFA420', fontWeight:700 }}>Mettre ${form.exercices[groupIdxs[0]].series || '?'} séries partout</button>
+          </div>` : null}
           ${groupIdxs.map((j, gi) => renderExCard(form.exercices[j], j, { grouped:true, isLast: gi === groupIdxs.length - 1 }))}
         </div>`);
       } else {

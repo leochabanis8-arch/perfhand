@@ -127,6 +127,7 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
     const legende = [];
     if (tousExos.some(e => e.groupeType === 'superset')) legende.push([ORANGE, 'SUPERSET', 'Fais les exercices du bloc à la suite (A1 puis A2) SANS repos entre eux. Le repos se prend après le dernier exercice, puis tu recommences : c\'est un tour. Coche une case par tour.']);
     if (tousExos.some(e => e.groupeType === 'dropset')) legende.push([[220, 60, 70], 'DROPSET', 'Enchaîne les séries en baissant la charge à chaque fois, sans repos.']);
+    if (tousExos.some(e => !e.emom && !(e.groupeType && e.groupeId))) legende.push([[200, 100, 0], '1, 2, 3…', 'Exercices numérotés : fais toutes les séries du premier (avec son repos), puis passe au suivant. Ce n\'est PAS un superset.']);
     if (tousExos.some(e => e.emom)) legende.push([BLEU, 'EMOM', 'Au début de chaque minute, fais les répétitions, puis récupère jusqu\'à la minute suivante. Coche une case par minute.']);
     if (legende.length) {
       police('normal', 8.3);
@@ -217,12 +218,16 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
             police('normal', 7.8); const cons = ex.notes ? doc.splitTextToSize(T(ex.notes), WN) : [];
             police('bold', 8.2); const emomReps = ex.emom && ex.reps ? doc.splitTextToSize(T(ex.reps), WN) : [];
             const det = (ex.chargeDetails || []).filter(Boolean);
+            // Hauteur de la prescription (« 10 × 10 secondes » peut tenir sur 2 lignes) + ligne « repos »
+            const prescTxt = ex.emom ? (ex.emomDuree || 10) + ' min' : (det.length ? det.length + ' séries' : (groupe ? repsTxt(ex.reps) : [ex.series, ex.reps].filter(Boolean).join(' × ').replace(/\/$/, ' / côté')));
+            police('bold', 12.5); if (doc.getTextWidth(T(prescTxt)) > XC - XP - 8) police('bold', 10.5);
+            const hPresc = 20 + doc.splitTextToSize(T(prescTxt), XC - XP - 6).length * 13 + (!groupe && ex.repos && !ex.emom ? 6 : 0);
             const nCases = ex.emom ? 0 : Math.min(12, groupe ? tours : nbTours(ex));
             const lignesCases = Math.ceil(nCases / CASES_LIGNE);
             const section = b.type === 'simple' && it.section && it.section !== (b.items[b.items.indexOf(it) - 1] || {}).sectionVue ? it.section : '';
             it.sectionVue = it.section || (b.items[b.items.indexOf(it) - 1] || {}).sectionVue || '';
             const hSection = section ? 22 : 0;
-            const h = hSection + Math.max(40, 14 + nom.length * 12 + emomReps.length * 10 + cons.length * 9.4 + det.length * 10 + 8, 16 + lignesCases * 12 + 6);
+            const h = hSection + Math.max(40, hPresc, 14 + nom.length * 12 + emomReps.length * 10 + cons.length * 9.4 + det.length * 10 + 8 + (groupe && nbTours(ex) < tours ? 10 : 0), 16 + lignesCases * 12 + 6);
             return { ex, i, nom, cons, emomReps, det, h, hSection, section, nCases };
           });
           const simple = b.type === 'simple';
@@ -256,7 +261,8 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
             const ex = l.ex;
             if (l.section) {
               trait(TRAIT); doc.setLineWidth(0.5); doc.line(M + 10, yr, W - M - 10, yr);
-              police('bold', 8); encre([200, 100, 0]); doc.text(T(String(l.section).toUpperCase()), M + 12, yr + 15);
+              police('bold', 8); encre([200, 100, 0]); const st = T(String(l.section).toUpperCase()); doc.text(st, M + 12, yr + 15); const wSt = doc.getTextWidth(st);
+              police('normal', 7); encre(GRIS); doc.text(T('exercices l\'un après l\'autre'), M + 20 + wSt, yr + 15);
               yr += l.hSection;
             } else if (k > 0) { trait(TRAIT); doc.setLineWidth(0.5); doc.line(XN, yr, W - M - 12, yr); }
             // Code (A1, A2…)
@@ -273,6 +279,7 @@ async function exporterSemainePDF(player, debut, nbSemaines, onEtat) {
             police('bold', 10); encre(NOIR); doc.text(l.nom, XN, yy); yy += l.nom.length * 12 - 1;
             if (l.emomReps.length) { police('bold', 8.2); encre(c); doc.text(l.emomReps, XN, yy + 1); yy += l.emomReps.length * 10; }
             if (l.cons.length) { police('normal', 7.8); encre(GRIS); doc.text(l.cons, XN, yy + 1); yy += l.cons.length * 9.4; }
+            if (groupe && nbTours(ex) < tours) { police('bold', 7.6); encre([220, 60, 70]); doc.text(T('Seulement ' + nbTours(ex) + ' série(s) sur les ' + tours + ' tours'), XN, yy + 3); yy += 10; }
             l.det.forEach((dd, kk) => {
               const kg = typeof liveChargeDetailText === 'function' ? liveChargeDetailText(ex, dd, player) : (dd.charge || '');
               police('normal', 7.8); encre([60, 62, 70]);
