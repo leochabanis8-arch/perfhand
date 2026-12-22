@@ -839,6 +839,15 @@ function blocsEndu(s) {
   if (!s) return [];
   const multi = parseBlocsPiste(s);
   if (multi.length) return multi.map(b => ({ reps: b.reps, repsMax: b.reps, dist: b.dist, pct: b.pct || pistePctPour(b.dist), recup: recupPisteDist(s, b.dist) }));
+  const tps = []; const reT = /(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(s|sec|min|mn)\b\s*@\s*(\d+)(?:\s*-\s*(\d+))?\s*%/gi; let mt;
+  while ((mt = reT.exec(s.distance || ''))) {
+    const q = parseFloat(mt[2].replace(',', '.'));
+    tps.push({ reps: +mt[1], repsMax: +mt[1], dist: null, sec: /^m/i.test(mt[3]) ? q * 60 : q, pct: [+mt[4], +(mt[5] || mt[4])], recup: '' });
+  }
+  if (tps.length >= 2) {
+    const rec = String(s.recup || '').split(/\s*[;|]\s*/);
+    return tps.map((b, i) => ({ ...b, recup: rec.length === tps.length ? rec[i] : (s.recup || '') }));
+  }
   const txt = ((s.distance || '') + ' ' + (s.nom || '')).replace(/,/g, '.');
   const notes = s.notes || '';
   let reps = 1, repsMax = 1, dist = null, sec = null;
@@ -875,14 +884,14 @@ function PisteBlocsEl(s, vma, blocs, extra) {
     let cible = null, action = null;
     if (b.dist) {
       totDist += b.reps * b.dist; totDistMax += rMax * b.dist;
-      if (vma) { cible = fmtTpsPiste(b.dist / vMax * 3.6) + ' – ' + fmtTpsPiste(b.dist / vMin * 3.6); totSec += b.reps * b.dist / vMax * 3.6; totSecMax += rMax * b.dist / vMin * 3.6; }
+      if (vma) { cible = [fmtTpsPiste(b.dist / vMax * 3.6), fmtTpsPiste(b.dist / vMin * 3.6)].filter((x, i, t) => t.indexOf(x) === i).join(' – '); totSec += b.reps * b.dist / vMax * 3.6; totSecMax += rMax * b.dist / vMin * 3.6; }
     } else if (b.sec) {
       totSec += b.reps * b.sec; totSecMax += rMax * b.sec;
-      if (vma) { const d1 = vMin * 1000 / 3600 * b.sec, d2 = vMax * 1000 / 3600 * b.sec; cible = fmtDistEndu(d1) + ' – ' + fmtDistEndu(d2); totDist += b.reps * d1; totDistMax += rMax * d2; }
+      if (vma) { const d1 = vMin * 1000 / 3600 * b.sec, d2 = vMax * 1000 / 3600 * b.sec; cible = [fmtDistEndu(d1), fmtDistEndu(d2)].filter((x, i, t) => t.indexOf(x) === i).join(' – '); totDist += b.reps * d1; totDistMax += rMax * d2; }
     }
     const effort = b.dist ? fmtDistEndu(b.dist) : (b.sec >= 60 ? (b.sec % 60 ? Math.floor(b.sec/60) + ' min ' + (b.sec%60) + ' s' : (b.sec/60) + ' min') : b.sec + ' s');
     if (vma && cible) {
-      action = 'Cours ' + effort + (b.dist ? ' en ' + cible : ' à ' + vMin + '–' + vMax + ' km/h (≈ ' + cible + ')') + (b.recup ? ', récup ' + b.recup : '') + (rMax > 1 ? ', ×' + repsTxt : '');
+      action = 'Cours ' + effort + (b.dist ? ' en ' + cible : ' à ' + (vMin === vMax ? vMin : vMin + '–' + vMax) + ' km/h (≈ ' + cible + ')') + (b.recup ? ', récup ' + b.recup : '') + (rMax > 1 ? ', ×' + repsTxt : '');
     }
     return _h`<div key=${i} style=${{ background:'rgba(255,255,255,.04)', borderRadius:8, padding:'9px 11px', marginBottom:6 }}>
       <div style=${{ display:'flex', alignItems:'baseline', gap:8, flexWrap:'wrap' }}>
@@ -894,7 +903,7 @@ function PisteBlocsEl(s, vma, blocs, extra) {
       </div>
       ${vma && cible ? _h`<div style=${{ marginTop:6, display:'flex', flexDirection:'column', gap:3 }}>
         <div style=${{ fontSize:15, fontWeight:800, color:'#38BDF8' }}>${b.dist ? '⏱ Temps cible : ' : '📏 Distance cible : '}${cible}${(rMax > 1 || b.reps > 1) ? ' / rép.' : ''}</div>
-        <div style=${{ fontSize:11, color:'rgba(255,255,255,.55)' }}>Vitesse ${vMin}–${vMax} km/h · allure ${kmPace(vMax)}–${kmPace(vMin)} /km</div>
+        <div style=${{ fontSize:11, color:'rgba(255,255,255,.55)' }}>Vitesse ${vMin === vMax ? vMin : vMin + '–' + vMax} km/h · allure ${vMin === vMax ? kmPace(vMax) : kmPace(vMax) + '–' + kmPace(vMin)} /km</div>
         <div style=${{ fontSize:11, color:'rgba(255,255,255,.7)', fontWeight:600 }}>👉 ${action}</div>
       </div>` : null}
     </div>`;
@@ -1060,6 +1069,7 @@ function EnduranceView({ player, setDb, isCoach, onSeanceDone, db: dbProp, espac
               ${React.createElement(BandeauAnnulerSuppression, { entree: annulable, onFermer: () => setAnnulable(null),
                 onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
               ${React.createElement(PanneauCorbeille, { player, type: 'endurance', chemin: corbeille, seancesActuelles: seances, onRestaurer: restaurerSeance, rafraichir: annulable })}
+              ${React.createElement(BoutonImportSeances, { player, type: 'endurance', seancesActuelles: seances, onImporter: liste => saveSeances(liste) })}
               <button class="btn btn-sm" onClick=${() => {
                 const targets = joueursPourDuplication(contexteDuplication(dbProp, dbAppE, player).db, player);
                 if (!targets.length) { alert('Aucun autre joueur à qui dupliquer.'); return; }

@@ -125,9 +125,10 @@ function lireFichierSeances(texte) {
   const d = JSON.parse(texte);
   const seances = Array.isArray(d) ? d : (d && Array.isArray(d.seances) ? d.seances : null);
   if (!seances) throw new Error('Ce fichier ne contient pas de séances.');
-  const valides = seances.filter(s => s && typeof s === 'object' && s.nom && Array.isArray(s.exercices));
+  const type = (!Array.isArray(d) && d.type) || 'muscu';
+  const valides = seances.filter(s => s && typeof s === 'object' && s.nom && (type === 'endurance' ? !!(s.type || s.distance || s.duree) : Array.isArray(s.exercices)));
   if (!valides.length) throw new Error('Aucune séance valide dans ce fichier.');
-  return { seances: valides, joueurId: !Array.isArray(d) && d.joueurId, joueurNom: !Array.isArray(d) && d.joueurNom, type: (!Array.isArray(d) && d.type) || 'muscu' };
+  return { seances: valides, joueurId: !Array.isArray(d) && d.joueurId, joueurNom: !Array.isArray(d) && d.joueurNom, type };
 }
 function BoutonImportSeances({ player, seancesActuelles, onImporter, type }) {
   const ref = useRef(null);
