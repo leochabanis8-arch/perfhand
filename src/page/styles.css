@@ -181,6 +181,14 @@
       .app { min-height: 100vh; }
       .main { min-height: calc(100vh - 62px); }
     }
+    /* Téléphone : jamais de défilement horizontal de toute la page (un élément trop large ne décale plus l'écran) */
+    @media (max-width: 768px) {
+      html { overflow-x: hidden; }
+      .barre-actions .btn { padding: 7px 10px; }
+      .carte-actions .btn { padding: 5px 9px; }
+      .hero-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
+      .hero-actions .btn { padding: 7px 10px; }
+    }
     @media (max-width: 480px) {
       .grid-4 { grid-template-columns: repeat(2,1fr); gap: 8px; }
       .grid-3 { grid-template-columns: 1fr; }

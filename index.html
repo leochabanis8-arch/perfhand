@@ -286,6 +286,14 @@
       .app { min-height: 100vh; }
       .main { min-height: calc(100vh - 62px); }
     }
+    /* Téléphone : jamais de défilement horizontal de toute la page (un élément trop large ne décale plus l'écran) */
+    @media (max-width: 768px) {
+      html { overflow-x: hidden; }
+      .barre-actions .btn { padding: 7px 10px; }
+      .carte-actions .btn { padding: 5px 9px; }
+      .hero-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
+      .hero-actions .btn { padding: 7px 10px; }
+    }
     @media (max-width: 480px) {
       .grid-4 { grid-template-columns: repeat(2,1fr); gap: 8px; }
       .grid-3 { grid-template-columns: 1fr; }
@@ -496,7 +504,7 @@
 console.log("PerfHand v1789816000 - chargement...");
 // Force cache bust: si version en cache différente, reload
 (function() {
-  var VER = "1789816000";
+  var VER = "1790400000";
   var stored = sessionStorage.getItem("perfhand_ver");
   if (stored && stored !== VER) { sessionStorage.setItem("perfhand_ver", VER); window.location.reload(true); }
   else { sessionStorage.setItem("perfhand_ver", VER); }
@@ -17629,8 +17637,8 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
       </div>` : null}
 
       ${isCoach ? _h`<div>
-      <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-        <div style=${{ fontSize:15, fontWeight:700 }}>Séances de musculation</div>
+      <div class="barre-actions" style=${{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:8, marginBottom:12 }}>
+        <div style=${{ fontSize:15, fontWeight:700, flex:'1 1 100%' }}>Séances de musculation</div>
         ${React.createElement(BandeauAnnulerSuppression, { entree: annulable, onFermer: () => setAnnulable(null),
           onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
@@ -17808,19 +17816,19 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
           }}>
             ${jourBandeau}
             <!-- Header séance -->
-            <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-              <div>
+            <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:8, marginBottom:10 }}>
+              <div style=${{ flex:'1 1 200px', minWidth:0 }}>
                 <div style=${{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
                   ${s.seqNum ? _h`<div style=${{ width:24, height:24, borderRadius:6, background:'rgba(255,164,32,.2)', border:'1px solid rgba(255,164,32,.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:800, color:'#FFA420', flexShrink:0 }}>${s.seqNum}</div>` : null}
-                  <div style=${{ fontSize:14, fontWeight:700 }}>${s.nom}</div>
+                  <div style=${{ fontSize:14, fontWeight:700, overflowWrap:'anywhere' }}>${s.nom}</div>
                 </div>
                 <div style=${{ display:'flex', gap:6, marginTop:4, flexWrap:'wrap' }}>
                   ${s.methode ? _h`<span style=${{ fontSize:10, padding:'2px 8px', borderRadius:20, background:'rgba(255,164,32,.15)', color:'#FFA420', fontWeight:700 }}>${s.methode}</span>` : null}
                   ${s.contexte ? _h`<span style=${{ fontSize:10, padding:'2px 8px', borderRadius:20, background:'rgba(255,255,255,.08)', color:'rgba(255,255,255,.5)' }}>${s.contexte}</span>` : null}
                 </div>
               </div>
-              <div style=${{ display:'flex', gap:6 }}>
-                ${isCoach ? _h`<div style=${{ display:'flex', gap:6, alignItems:'center' }}>
+              <div class="carte-actions" style=${{ display:'flex', gap:6, marginLeft:'auto', alignItems:'center', flexWrap:'wrap', justifyContent:'flex-end' }}>
+                ${isCoach ? _h`<div style=${{ display:'contents' }}>
                   ${s.dateFaite ? _h`<span style=${{ fontSize:10, padding:'3px 9px', borderRadius:20, background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.3)', color:'#4CAF50', fontWeight:700, whiteSpace:'nowrap' }}>✓ ${s.dateFaite}</span>` : null}
                   ${s.dateFaite ? _h`<button class="btn btn-sm" title="Annuler la validation — le joueur pourra refaire cette séance"
                     onClick=${() => {
@@ -22037,14 +22045,14 @@ function PlayerDetail({ p, db, setDb, onBack, staffPermissions }) {
     ${onBack ? _h`<button class="btn btn-sm" onClick=${onBack} style=${{ marginBottom:14, display:'inline-flex', alignItems:'center', gap:6 }}>← Retour</button>` : null}
 
     <!-- Hero -->
-    <div style=${{ display:'flex', gap:14, alignItems:'center', marginBottom:16, padding:'14px 18px', background:sc.color+'07', border:'1px solid '+sc.color+'22', borderRadius:16 }}>
+    <div style=${{ display:'flex', flexWrap:'wrap', gap:14, alignItems:'center', marginBottom:16, padding:'14px 18px', background:sc.color+'07', border:'1px solid '+sc.color+'22', borderRadius:16 }}>
       <${Avatar} name=${player.name} color=${sc.color} size=${48} />
-      <div style=${{ flex:1 }}>
-        <div style=${{ fontSize:22, fontWeight:800, fontFamily:"'Barlow Condensed',sans-serif" }}>${player.name}</div>
+      <div style=${{ flex:'1 1 160px', minWidth:0 }}>
+        <div style=${{ fontSize:22, fontWeight:800, fontFamily:"'Barlow Condensed',sans-serif", overflowWrap:'anywhere' }}>${player.name}</div>
         <div style=${{ fontSize:12, color:'rgba(255,255,255,.4)', marginBottom:6 }}>#${player.num} — ${player.pos} — ${player.age} ans — ${player.poids} kg</div>
         <${Badge} status=${player.status} />
       </div>
-      <div style=${{ display:'flex', flexDirection:'column', gap:6 }}>
+      <div class="hero-actions" style=${{ display:'flex', flexDirection:'column', gap:6 }}>
         <button class="btn btn-sm" onClick=${() => setEditProfile(true)} style=${{ background:'rgba(255,255,255,.06)', border:'1px solid rgba(255,255,255,.12)' }}>✏️ Modifier</button>
         <button class="btn btn-sm" onClick=${() => {
           if (window.__perfhand_db) {
@@ -23232,27 +23240,29 @@ function AdminView() {
 
       <!-- Fiche joueur perso pleine page -->
       ${page === 'perso' && selPerso ? _h`<div style=${{ minHeight:'100vh', background:'#080A0E' }}>
-        <div style=${{ background:'rgba(255,255,255,.03)', borderBottom:'1px solid rgba(255,255,255,.07)', padding:'12px 20px', display:'flex', alignItems:'center', gap:12, position:'sticky', top:0, zIndex:10 }}>
+        <div class="entete-fiche" style=${{ background:'#0E1015', borderBottom:'1px solid rgba(255,255,255,.07)', padding:'10px 16px', display:'flex', alignItems:'center', flexWrap:'wrap', gap:'8px 10px', position:'sticky', top:0, zIndex:10 }}>
           <button onClick=${() => setSelPerso(null)}
-            style=${{ background:'none', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.7)', borderRadius:8, padding:'6px 14px', cursor:'pointer', fontSize:12, fontFamily:'Inter,sans-serif' }}>
+            style=${{ background:'none', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.7)', borderRadius:8, padding:'6px 12px', cursor:'pointer', fontSize:12, fontFamily:'Inter,sans-serif', whiteSpace:'nowrap', flexShrink:0 }}>
             ← Retour
           </button>
-          <div style=${{ display:'flex', alignItems:'center', gap:10, flex:1, minWidth:0 }}>
+          <div style=${{ display:'flex', alignItems:'center', gap:10, flex:'1 1 170px', minWidth:0 }}>
             <div style=${{ width:36, height:36, borderRadius:'50%', background:'rgba(255,164,32,.15)', border:'2px solid rgba(255,164,32,.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:800, color:'#FFA420', fontFamily:"'Barlow Condensed',sans-serif", flexShrink:0 }}>
               ${(selPerso.name||'').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase()}
             </div>
             <div style=${{ minWidth:0 }}>
               <div style=${{ fontSize:15, fontWeight:800, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>${selPerso.name}</div>
-              <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)' }}>${selPerso.email}</div>
+              <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>${selPerso.email}</div>
             </div>
           </div>
+          <div style=${{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap', marginLeft:'auto' }}>
           <button class="btn btn-sm" onClick=${() => setRapportPerso((db.playersPerso||[]).find(p=>p.id===selPerso.id)||selPerso)}
-            style=${{ background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.4)', color:'#4CAF50', fontWeight:700, flexShrink:0 }}>📊 Bilan PDF / Excel</button>
+            style=${{ background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.4)', color:'#4CAF50', fontWeight:700, flexShrink:0, whiteSpace:'nowrap' }}>📊 Bilan</button>
           ${React.createElement(BoutonExportSemaine, { player: (db.playersPerso||[]).find(p=>p.id===selPerso.id)||selPerso, compact: true })}
           <button class="btn btn-sm" onClick=${() => setEditPerso(selPerso)}
             style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', flexShrink:0 }}>✏️</button>
+          </div>
         </div>
-        <div style=${{ padding:'12px 20px 0' }}>
+        <div style=${{ padding:'12px 16px 0' }}>
           <${NavJoueurs} joueurs=${navJoueurs} courantId=${'p:' + selPerso.id}
             groupe=${navJoueurs.filter(j => j.id.startsWith('p:')).map(j => j.id)} />
         </div>

@@ -828,27 +828,29 @@ function AdminView() {
 
       <!-- Fiche joueur perso pleine page -->
       ${page === 'perso' && selPerso ? _h`<div style=${{ minHeight:'100vh', background:'#080A0E' }}>
-        <div style=${{ background:'rgba(255,255,255,.03)', borderBottom:'1px solid rgba(255,255,255,.07)', padding:'12px 20px', display:'flex', alignItems:'center', gap:12, position:'sticky', top:0, zIndex:10 }}>
+        <div class="entete-fiche" style=${{ background:'#0E1015', borderBottom:'1px solid rgba(255,255,255,.07)', padding:'10px 16px', display:'flex', alignItems:'center', flexWrap:'wrap', gap:'8px 10px', position:'sticky', top:0, zIndex:10 }}>
           <button onClick=${() => setSelPerso(null)}
-            style=${{ background:'none', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.7)', borderRadius:8, padding:'6px 14px', cursor:'pointer', fontSize:12, fontFamily:'Inter,sans-serif' }}>
+            style=${{ background:'none', border:'1px solid rgba(255,255,255,.15)', color:'rgba(255,255,255,.7)', borderRadius:8, padding:'6px 12px', cursor:'pointer', fontSize:12, fontFamily:'Inter,sans-serif', whiteSpace:'nowrap', flexShrink:0 }}>
             ← Retour
           </button>
-          <div style=${{ display:'flex', alignItems:'center', gap:10, flex:1, minWidth:0 }}>
+          <div style=${{ display:'flex', alignItems:'center', gap:10, flex:'1 1 170px', minWidth:0 }}>
             <div style=${{ width:36, height:36, borderRadius:'50%', background:'rgba(255,164,32,.15)', border:'2px solid rgba(255,164,32,.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:800, color:'#FFA420', fontFamily:"'Barlow Condensed',sans-serif", flexShrink:0 }}>
               ${(selPerso.name||'').split(' ').map(n=>n[0]).join('').slice(0,2).toUpperCase()}
             </div>
             <div style=${{ minWidth:0 }}>
               <div style=${{ fontSize:15, fontWeight:800, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>${selPerso.name}</div>
-              <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)' }}>${selPerso.email}</div>
+              <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>${selPerso.email}</div>
             </div>
           </div>
+          <div style=${{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap', marginLeft:'auto' }}>
           <button class="btn btn-sm" onClick=${() => setRapportPerso((db.playersPerso||[]).find(p=>p.id===selPerso.id)||selPerso)}
-            style=${{ background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.4)', color:'#4CAF50', fontWeight:700, flexShrink:0 }}>📊 Bilan PDF / Excel</button>
+            style=${{ background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.4)', color:'#4CAF50', fontWeight:700, flexShrink:0, whiteSpace:'nowrap' }}>📊 Bilan</button>
           ${React.createElement(BoutonExportSemaine, { player: (db.playersPerso||[]).find(p=>p.id===selPerso.id)||selPerso, compact: true })}
           <button class="btn btn-sm" onClick=${() => setEditPerso(selPerso)}
             style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', flexShrink:0 }}>✏️</button>
+          </div>
         </div>
-        <div style=${{ padding:'12px 20px 0' }}>
+        <div style=${{ padding:'12px 16px 0' }}>
           <${NavJoueurs} joueurs=${navJoueurs} courantId=${'p:' + selPerso.id}
             groupe=${navJoueurs.filter(j => j.id.startsWith('p:')).map(j => j.id)} />
         </div>

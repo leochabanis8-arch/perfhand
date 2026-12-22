@@ -94,14 +94,14 @@ function PlayerDetail({ p, db, setDb, onBack, staffPermissions }) {
     ${onBack ? _h`<button class="btn btn-sm" onClick=${onBack} style=${{ marginBottom:14, display:'inline-flex', alignItems:'center', gap:6 }}>← Retour</button>` : null}
 
     <!-- Hero -->
-    <div style=${{ display:'flex', gap:14, alignItems:'center', marginBottom:16, padding:'14px 18px', background:sc.color+'07', border:'1px solid '+sc.color+'22', borderRadius:16 }}>
+    <div style=${{ display:'flex', flexWrap:'wrap', gap:14, alignItems:'center', marginBottom:16, padding:'14px 18px', background:sc.color+'07', border:'1px solid '+sc.color+'22', borderRadius:16 }}>
       <${Avatar} name=${player.name} color=${sc.color} size=${48} />
-      <div style=${{ flex:1 }}>
-        <div style=${{ fontSize:22, fontWeight:800, fontFamily:"'Barlow Condensed',sans-serif" }}>${player.name}</div>
+      <div style=${{ flex:'1 1 160px', minWidth:0 }}>
+        <div style=${{ fontSize:22, fontWeight:800, fontFamily:"'Barlow Condensed',sans-serif", overflowWrap:'anywhere' }}>${player.name}</div>
         <div style=${{ fontSize:12, color:'rgba(255,255,255,.4)', marginBottom:6 }}>#${player.num} — ${player.pos} — ${player.age} ans — ${player.poids} kg</div>
         <${Badge} status=${player.status} />
       </div>
-      <div style=${{ display:'flex', flexDirection:'column', gap:6 }}>
+      <div class="hero-actions" style=${{ display:'flex', flexDirection:'column', gap:6 }}>
         <button class="btn btn-sm" onClick=${() => setEditProfile(true)} style=${{ background:'rgba(255,255,255,.06)', border:'1px solid rgba(255,255,255,.12)' }}>✏️ Modifier</button>
         <button class="btn btn-sm" onClick=${() => {
           if (window.__perfhand_db) {

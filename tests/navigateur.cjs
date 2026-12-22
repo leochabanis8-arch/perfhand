@@ -3,9 +3,9 @@ const { chromium } = require('playwright');
 const path = require('path');
 const dossier = p => path.join(__dirname, 'node_modules', p) + '/';
 const FB = dossier('firebase'), REACT = dossier('react'), REACT_DOM = dossier('react-dom'), HTM = dossier('htm');
-async function open(file, { localStorage = {}, wait = 2500 } = {}) {
+async function open(file, { localStorage = {}, wait = 2500, viewport = { width: 1280, height: 900 }, mobile = false } = {}) {
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+  const ctx = await b.newContext({ viewport, acceptDownloads: true, ...(mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const p = await ctx.newPage();
   const errs = [], dialogs = [], denied = [];
   p.on('pageerror', e => errs.push(e.message));

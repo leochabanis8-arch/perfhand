@@ -417,8 +417,8 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
       </div>` : null}
 
       ${isCoach ? _h`<div>
-      <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-        <div style=${{ fontSize:15, fontWeight:700 }}>Séances de musculation</div>
+      <div class="barre-actions" style=${{ display:'flex', flexWrap:'wrap', alignItems:'center', gap:8, marginBottom:12 }}>
+        <div style=${{ fontSize:15, fontWeight:700, flex:'1 1 100%' }}>Séances de musculation</div>
         ${React.createElement(BandeauAnnulerSuppression, { entree: annulable, onFermer: () => setAnnulable(null),
           onAnnuler: () => { restaurerSeance(seanceARestaurer(annulable, seances)); retirerDeCorbeille(corbeille, annulable); setAnnulable(null); } })}
         <button class="btn btn-primary btn-sm" onClick=${() => { setNewSeanceBase({ nom:'', methode:'', contexte:'', objectif:'', rpeCible:null, notes:'', exercices:[], datePrevu: localDateStr() }); setShowAddSeance(true); }}>+ Nouvelle séance</button>
@@ -596,19 +596,19 @@ function MuscuView({ player, setDb, isCoach, db, onSeanceDone, espaceTenant, che
           }}>
             ${jourBandeau}
             <!-- Header séance -->
-            <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:10 }}>
-              <div>
+            <div style=${{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:8, marginBottom:10 }}>
+              <div style=${{ flex:'1 1 200px', minWidth:0 }}>
                 <div style=${{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
                   ${s.seqNum ? _h`<div style=${{ width:24, height:24, borderRadius:6, background:'rgba(255,164,32,.2)', border:'1px solid rgba(255,164,32,.4)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:800, color:'#FFA420', flexShrink:0 }}>${s.seqNum}</div>` : null}
-                  <div style=${{ fontSize:14, fontWeight:700 }}>${s.nom}</div>
+                  <div style=${{ fontSize:14, fontWeight:700, overflowWrap:'anywhere' }}>${s.nom}</div>
                 </div>
                 <div style=${{ display:'flex', gap:6, marginTop:4, flexWrap:'wrap' }}>
                   ${s.methode ? _h`<span style=${{ fontSize:10, padding:'2px 8px', borderRadius:20, background:'rgba(255,164,32,.15)', color:'#FFA420', fontWeight:700 }}>${s.methode}</span>` : null}
                   ${s.contexte ? _h`<span style=${{ fontSize:10, padding:'2px 8px', borderRadius:20, background:'rgba(255,255,255,.08)', color:'rgba(255,255,255,.5)' }}>${s.contexte}</span>` : null}
                 </div>
               </div>
-              <div style=${{ display:'flex', gap:6 }}>
-                ${isCoach ? _h`<div style=${{ display:'flex', gap:6, alignItems:'center' }}>
+              <div class="carte-actions" style=${{ display:'flex', gap:6, marginLeft:'auto', alignItems:'center', flexWrap:'wrap', justifyContent:'flex-end' }}>
+                ${isCoach ? _h`<div style=${{ display:'contents' }}>
                   ${s.dateFaite ? _h`<span style=${{ fontSize:10, padding:'3px 9px', borderRadius:20, background:'rgba(76,175,80,.12)', border:'1px solid rgba(76,175,80,.3)', color:'#4CAF50', fontWeight:700, whiteSpace:'nowrap' }}>✓ ${s.dateFaite}</span>` : null}
                   ${s.dateFaite ? _h`<button class="btn btn-sm" title="Annuler la validation — le joueur pourra refaire cette séance"
                     onClick=${() => {
