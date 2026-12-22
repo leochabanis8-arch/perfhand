@@ -290,6 +290,10 @@
     @media (max-width: 768px) {
       html { overflow-x: hidden; }
       .barre-actions .btn { padding: 7px 10px; }
+      /* Barre du bas : défile au doigt, tous les onglets (Staff, Quitter) restent accessibles */
+      .mobile-nav { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .mobile-nav::-webkit-scrollbar { display: none; }
+      .mobile-nav-btn { flex: 0 0 auto; min-width: 64px; }
       .carte-actions .btn { padding: 5px 9px; }
       .hero-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
       .hero-actions .btn { padding: 7px 10px; }
@@ -504,7 +508,7 @@
 console.log("PerfHand v1789816000 - chargement...");
 // Force cache bust: si version en cache différente, reload
 (function() {
-  var VER = "1790500000";
+  var VER = "1790600000";
   var stored = sessionStorage.getItem("perfhand_ver");
   if (stored && stored !== VER) { sessionStorage.setItem("perfhand_ver", VER); window.location.reload(true); }
   else { sessionStorage.setItem("perfhand_ver", VER); }
@@ -23623,23 +23627,23 @@ function SuperAdminView() {
 
   return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', color:'#fff', fontFamily:'Inter,sans-serif' }}>
     <!-- Header -->
-    <div style=${{ background:'#111', borderBottom:'1px solid #222', padding:'12px 24px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+    <div style=${{ background:'#111', borderBottom:'1px solid #222', padding:'12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
       <div style=${{ display:'flex', alignItems:'center', gap:12 }}>
         <div style=${{ fontSize:20, fontWeight:800 }}><span style=${{ color:'#FFA420' }}>PERF</span>HAND</div>
         <div style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', borderRadius:6, padding:'3px 10px', fontSize:10, fontWeight:700, color:'#FFA420' }}>SUPER ADMIN</div>
       </div>
-      <div style=${{ display:'flex', gap:8 }}>
+      <div style=${{ display:'flex', gap:8, flexWrap:'wrap', marginLeft:'auto' }}>
         <button onClick=${() => setShowLegacy(true)}
-          style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'6px 14px', cursor:'pointer', fontSize:11, fontWeight:600 }}>
+          style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'6px 14px', cursor:'pointer', fontSize:11, fontWeight:600, whiteSpace:'nowrap' }}>
           🏠 Mon espace
         </button>
-        <button class="btn" style=${{ fontSize:11 }} onClick=${logout}>Déconnexion</button>
+        <button class="btn" style=${{ fontSize:11, padding:'6px 14px', whiteSpace:'nowrap', marginLeft:'auto' }} onClick=${logout}>Déconnexion</button>
       </div>
     </div>
 
-    <div style=${{ padding:'24px', maxWidth:1100, margin:'0 auto' }}>
+    <div style=${{ padding:'20px 16px', maxWidth:1100, margin:'0 auto' }}>
       <!-- Stats -->
-      <div style=${{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:12, marginBottom:24 }}>
+      <div style=${{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(130px, 1fr))', gap:12, marginBottom:24 }}>
         ${[
           ['Tenants actifs', tenants.filter(t=>t.actif && !estArchive(t)).length, '#4CAF50'],
           ['Total comptes', tenants.length, '#FFA420'],
@@ -23659,15 +23663,15 @@ function SuperAdminView() {
         ${loading ? _h`<div style=${{ padding:40, textAlign:'center', color:'rgba(255,255,255,.3)' }}>Chargement...</div>` : null}
         ${!loading && tenants.length === 0 ? _h`<div style=${{ padding:40, textAlign:'center', color:'rgba(255,255,255,.2)' }}>Aucun tenant inscrit</div>` : null}
         ${(liste => _h`<div>
-        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 20px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', gap:12 }}>
+        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 16px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', flexWrap:'wrap', gap:'8px 12px' }}>
           <div style=${{ width:36, height:36, borderRadius:50, background:'#FFA420', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:14, color:'#000', flexShrink:0 }}>
             ${(t.nom||'?')[0].toUpperCase()}
           </div>
-          <div style=${{ flex:1 }}>
+          <div style=${{ flex:'1 1 180px', minWidth:0 }}>
             <div style=${{ fontSize:13, fontWeight:700 }}>${t.nom}</div>
-            <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)' }}>${t.email} · ${t.sport || 'Sport non défini'} · ${t.structure || '—'}</div>
+            <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)', overflowWrap:'anywhere' }}>${t.email} · ${t.sport || 'Sport non défini'} · ${t.structure || '—'}</div>
           </div>
-          <div style=${{ fontSize:10, color:'rgba(255,255,255,.3)', marginRight:12 }}>Inscrit le ${t.dateCreation || '—'}</div>
+          <div style=${{ fontSize:10, color:'rgba(255,255,255,.3)', whiteSpace:'nowrap', marginLeft:'auto' }}>Inscrit le ${t.dateCreation || '—'}</div>
           <div style=${{ background: t.actif ? 'rgba(76,175,80,.1)' : 'rgba(255,68,85,.1)', color: t.actif ? '#4CAF50' : '#FF4455', borderRadius:6, padding:'3px 8px', fontSize:9, fontWeight:700 }}>
             ${t.actif ? 'ACTIF' : 'INACTIF'}
           </div>
@@ -23688,15 +23692,15 @@ function SuperAdminView() {
             🗄 ${tenants.filter(estArchive).length} espace(s) archivé(s) ${voirArchives ? '▲' : '▼'}
           </button>
           ${voirArchives ? (liste => _h`<div style=${{ opacity:.75 }}>
-        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 20px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', gap:12 }}>
+        ${liste.map(t => _h`<div key=${t.id} style=${{ padding:'14px 16px', borderBottom:'1px solid #1E1E1E', display:'flex', alignItems:'center', flexWrap:'wrap', gap:'8px 12px' }}>
           <div style=${{ width:36, height:36, borderRadius:50, background:'#FFA420', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:800, fontSize:14, color:'#000', flexShrink:0 }}>
             ${(t.nom||'?')[0].toUpperCase()}
           </div>
-          <div style=${{ flex:1 }}>
+          <div style=${{ flex:'1 1 180px', minWidth:0 }}>
             <div style=${{ fontSize:13, fontWeight:700 }}>${t.nom}</div>
-            <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)' }}>${t.email} · ${t.sport || 'Sport non défini'} · ${t.structure || '—'}</div>
+            <div style=${{ fontSize:11, color:'rgba(255,255,255,.4)', overflowWrap:'anywhere' }}>${t.email} · ${t.sport || 'Sport non défini'} · ${t.structure || '—'}</div>
           </div>
-          <div style=${{ fontSize:10, color:'rgba(255,255,255,.3)', marginRight:12 }}>Inscrit le ${t.dateCreation || '—'}</div>
+          <div style=${{ fontSize:10, color:'rgba(255,255,255,.3)', whiteSpace:'nowrap', marginLeft:'auto' }}>Inscrit le ${t.dateCreation || '—'}</div>
           <div style=${{ background: t.actif ? 'rgba(76,175,80,.1)' : 'rgba(255,68,85,.1)', color: t.actif ? '#4CAF50' : '#FF4455', borderRadius:6, padding:'3px 8px', fontSize:9, fontWeight:700 }}>
             ${t.actif ? 'ACTIF' : 'INACTIF'}
           </div>
@@ -23813,14 +23817,14 @@ function TenantAdminView({ tenant, onBack, superAdmin }) {
 
   return _h`<div style=${{ minHeight:'100vh', background:'#0D0D0D', color:'#fff', fontFamily:'Inter,sans-serif' }}>
     <!-- Header -->
-    <div style=${{ background:'#111', borderBottom:'1px solid #222', padding:'12px 24px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-      <div style=${{ display:'flex', alignItems:'center', gap:12 }}>
+    <div style=${{ background:'#111', borderBottom:'1px solid #222', padding:'12px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10 }}>
+      <div style=${{ display:'flex', alignItems:'center', gap:'6px 12px', flexWrap:'wrap', minWidth:0 }}>
         <div style=${{ fontSize:18, fontWeight:800 }}><span style=${{ color:'#FFA420' }}>PERF</span>HAND</div>
         <div style=${{ fontSize:12, color:'rgba(255,255,255,.4)' }}>${tenant.nom || tenant.name}</div>
         ${superAdmin && archiveInfo ? _h`<span style=${{ fontSize:10, fontWeight:800, color:'#FF4455', background:'rgba(255,68,85,.1)', border:'1px solid rgba(255,68,85,.3)', borderRadius:6, padding:'3px 8px' }}>🗄 ARCHIVÉ</span>` : null}
         ${superAdmin ? _h`<button onClick=${onBack} style=${{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', borderRadius:8, padding:'4px 10px', cursor:'pointer', fontSize:10 }}>← Super Admin</button>` : null}
       </div>
-      <button class="btn" style=${{ fontSize:11 }} onClick=${logout}>Déconnexion</button>
+      <button class="btn" style=${{ fontSize:11, padding:'6px 14px', whiteSpace:'nowrap', marginLeft:'auto' }} onClick=${logout}>Déconnexion</button>
     </div>
 
     <!-- Tabs -->

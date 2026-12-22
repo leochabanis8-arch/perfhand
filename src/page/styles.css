@@ -185,6 +185,10 @@
     @media (max-width: 768px) {
       html { overflow-x: hidden; }
       .barre-actions .btn { padding: 7px 10px; }
+      /* Barre du bas : défile au doigt, tous les onglets (Staff, Quitter) restent accessibles */
+      .mobile-nav { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .mobile-nav::-webkit-scrollbar { display: none; }
+      .mobile-nav-btn { flex: 0 0 auto; min-width: 64px; }
       .carte-actions .btn { padding: 5px 9px; }
       .hero-actions { flex-direction: row !important; flex-wrap: wrap; width: 100%; }
       .hero-actions .btn { padding: 7px 10px; }
