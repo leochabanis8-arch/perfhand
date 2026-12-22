@@ -30,7 +30,7 @@ let ko = 0; const V = (l, ok, x = '') => { if (!ok) ko++; console.log(`  ${ok ? 
   await s.p.getByText('👤 Profils individuels').first().click(); await s.p.waitForTimeout(1500);
   await s.p.getByText('Emma Endu').first().click(); await s.p.waitForTimeout(1500);
   await s.p.getByText('Endurance', { exact: true }).first().click(); await s.p.waitForTimeout(1500);
-  const importer = async f => { await s.p.locator('input[type=file][accept*="json"]').first().setInputFiles(f); await s.p.waitForTimeout(2500); };
+  const importer = async f => { await s.p.locator('input[data-import-seances]').first().setInputFiles(f); await s.p.waitForTimeout(2500); };
   V('bouton « Importer des séances » dans l\'onglet Endurance', await s.p.getByText('📥 Importer des séances').count() > 0);
   await importer(fichier);
   let l = arr(await get('perfhand/playersPerso/perso-e/enduranceSeances'));
@@ -45,7 +45,11 @@ let ko = 0; const V = (l, ok, x = '') => { if (!ok) ko++; console.log(`  ${ok ? 
   fs.writeFileSync(fichier, JSON.stringify({ format: 'perfhand-seances', type: 'muscu', seances: [{ id: 8003, nom: 'Muscu', exercices: [] }] }));
   await importer(fichier);
   l = arr(await get('perfhand/playersPerso/perso-e/enduranceSeances'));
-  V('fichier de muscu refusé dans l\'onglet Endurance', l.length === 3 && s.dialogs.some(d => /importe-le depuis l'onglet correspondant/.test(d)));
+  V('fichier de muscu refusé dans l\'onglet Endurance, avec l\'onglet à utiliser', l.length === 3 && s.dialogs.some(d => /MUSCULATION[\s\S]*onglet « Muscu » de Emma Endu/.test(d)), s.dialogs.slice(-1)[0]);
+  // Le .zip choisi par erreur : message clair
+  fs.writeFileSync(fichier, 'PK\u0003\u0004 faux zip');
+  await importer(fichier);
+  V('fichier .zip : message « décompresse-le d\'abord »', s.dialogs.some(d => /fichier \.zip\. Décompresse-le/.test(d)), s.dialogs.slice(-1)[0]);
   V('aucune erreur JavaScript', !s.errs.length, JSON.stringify(s.errs).slice(0, 200));
   await s.b.close(); process.exit(ko ? 1 : 0);
 })();

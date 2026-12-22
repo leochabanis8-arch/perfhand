@@ -26,7 +26,7 @@ let ko = 0; const V = (l, ok, x = '') => { if (!ok) ko++; console.log(`  ${ok ? 
   await s.p.getByText('👤 Profils individuels').first().click(); await s.p.waitForTimeout(1500);
   await s.p.getByText('Quentin Test').first().click(); await s.p.waitForTimeout(1500);
   await s.p.getByText('Muscu', { exact: true }).first().click(); await s.p.waitForTimeout(1500);
-  const importer = async () => { await s.p.locator('input[type=file][accept*="json"]').first().setInputFiles(fichier); await s.p.waitForTimeout(2500); };
+  const importer = async () => { await s.p.locator('input[data-import-seances]').first().setInputFiles(fichier); await s.p.waitForTimeout(2500); };
   await importer();
   let l = arr(await get('perfhand/playersPerso/perso-q/muscuSeances'));
   V('les 2 séances sont ajoutées', l.length === 3 && l.some(x => x.nom === 'Tirage final') && l.some(x => x.nom === 'Poussée finale'), l.map(x => x.nom).join(','));

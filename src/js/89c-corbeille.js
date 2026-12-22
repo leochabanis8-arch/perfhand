@@ -122,7 +122,12 @@ function PanneauCorbeille({ player, type, chemin, seancesActuelles, onRestaurer,
 //  - déjà validée par le joueur → jamais modifiée.
 // Importer deux fois le même fichier est donc sans danger.
 function lireFichierSeances(texte) {
-  const d = JSON.parse(texte);
+  const t = String(texte || '');
+  if (t.startsWith('PK')) throw new Error('c\'est un fichier .zip. Décompresse-le d\'abord, puis choisis un des fichiers .json qu\'il contient.');
+  if (t.startsWith('%PDF')) throw new Error('c\'est un PDF. Il faut choisir le fichier .json des séances (pas le PDF).');
+  let d;
+  try { d = JSON.parse(t.replace(/^\uFEFF/, '')); }
+  catch (e) { throw new Error('ce n\'est pas un fichier de séances PerfHand. Choisis un fichier .json préparé pour l\'import.'); }
   const seances = Array.isArray(d) ? d : (d && Array.isArray(d.seances) ? d.seances : null);
   if (!seances) throw new Error('Ce fichier ne contient pas de séances.');
   const type = (!Array.isArray(d) && d.type) || 'muscu';
@@ -138,7 +143,12 @@ function BoutonImportSeances({ player, seancesActuelles, onImporter, type }) {
     if (!f) return;
     let lu;
     try { lu = lireFichierSeances(await f.text()); } catch (err) { alert('Import impossible : ' + ((err && err.message) || err)); return; }
-    if ((lu.type || 'muscu') !== (type || 'muscu')) { alert('Ce fichier contient des séances « ' + lu.type + ' » : importe-le depuis l\'onglet correspondant.'); return; }
+    if ((lu.type || 'muscu') !== (type || 'muscu')) {
+      alert(lu.type === 'endurance'
+        ? 'Ce fichier contient des séances de COURSE / VÉLO.\n\nVa dans l\'onglet « Endurance » de ' + player.name + ', puis clique sur « 📥 Importer des séances ».'
+        : 'Ce fichier contient des séances de MUSCULATION.\n\nVa dans l\'onglet « Muscu » de ' + player.name + ', puis clique sur « 📥 Importer des séances ».');
+      return;
+    }
     if (lu.joueurId && lu.joueurId !== player.id &&
         !confirm('⚠️ Ce fichier a été préparé pour ' + (lu.joueurNom || lu.joueurId) + ', pas pour ' + player.name + '.\n\nL\'importer quand même ?')) return;
     const actuelles = (seancesActuelles || []).filter(Boolean);
@@ -176,7 +186,7 @@ function BoutonImportSeances({ player, seancesActuelles, onImporter, type }) {
     alert('✅ ' + player.name + ' : ' + [ajouts.length && ajouts.length + ' séance(s) ajoutée(s)', majs.length && majs.length + ' mise(s) à jour'].filter(Boolean).join(', ') + '.');
   };
   return _h`<span>
-    <input ref=${ref} type="file" accept=".json,application/json" style=${{ display: 'none' }} onChange=${choisir} />
+    <input ref=${ref} type="file" data-import-seances="1" style=${{ display: 'none' }} onChange=${choisir} />
     <button class="btn btn-sm" onClick=${() => ref.current && ref.current.click()} title="Ajouter des séances depuis un fichier préparé (rien n'est écrasé)"
       style=${{ background: 'rgba(56,189,248,.08)', border: '1px solid rgba(56,189,248,.3)', color: '#38BDF8' }}>📥 Importer des séances</button>
   </span>`;
