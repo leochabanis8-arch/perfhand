@@ -2,7 +2,7 @@
 console.log("PerfHand v1789816000 - chargement...");
 // Force cache bust: si version en cache différente, reload
 (function() {
-  var VER = "1790700000";
+  var VER = "1790800000";
   var stored = sessionStorage.getItem("perfhand_ver");
   if (stored && stored !== VER) { sessionStorage.setItem("perfhand_ver", VER); window.location.reload(true); }
   else { sessionStorage.setItem("perfhand_ver", VER); }

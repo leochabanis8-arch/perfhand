@@ -758,21 +758,20 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
   // planif stored on the player
   const planif = player.planif || { objectifSaison:'', dateDebut:'', semaines:[] };
 
-  // Ensure at least 45 weeks
+  // Au moins 52 semaines (une année complète), davantage si le coach en a ajouté (bouton « + 4 semaines »)
+  const semaineVide = i => ({
+    num: i + 1,
+    label: 'S' + (i + 1),
+    cycle: 'vide',
+    match: '',
+    charge: 2,
+    notes: '',
+    force: 0, vitesse: 0, endurance: 0, mobilite: 0, heures: 0,
+  });
   function getWeeks() {
     const sems = planif.semaines || [];
     const result = [];
-    for (let i = 0; i < 45; i++) {
-      result.push(sems[i] || {
-        num: i + 1,
-        label: 'S' + (i + 1),
-        cycle: 'vide',
-        match: '',
-        charge: 2,
-        notes: '',
-        force: 0, vitesse: 0, endurance: 0, mobilite: 0, heures: 0,
-      });
-    }
+    for (let i = 0; i < Math.max(52, sems.length); i++) result.push(sems[i] || semaineVide(i));
     return result;
   }
 
@@ -846,7 +845,7 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
     const diffDays = Math.floor((today - start) / (1000*60*60*24));
     if (diffDays < 0) return null; // saison pas encore commencée
     const idx = Math.floor(diffDays / 7);
-    return (idx >= 0 && idx < 45) ? idx : null;
+    return (idx >= 0 && idx < weeks.length) ? idx : null;
   }
   const currentWeekIdx = getCurrentWeekIdx();
 
@@ -900,8 +899,18 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
       )
     );
   });
+  const ajouterSemaines = n => {
+    const nw = [...weeks, ...Array.from({ length: n }, (_, k) => semaineVide(weeks.length + k))];
+    setWeeks(nw); save(nw);
+  };
   const _macroView = React.createElement('div', null,
-    React.createElement('div', { style:{ display:'grid', gridTemplateColumns:'repeat(8, 1fr)', gap:4 } }, ..._weekCells)
+    React.createElement('div', { style:{ display:'grid', gridTemplateColumns:'repeat(8, 1fr)', gap:4 } }, ..._weekCells),
+    isCoach ? React.createElement('div', { style:{ display:'flex', alignItems:'center', gap:10, marginTop:10, flexWrap:'wrap' } },
+      React.createElement('button', { className:'btn btn-sm', onClick: () => ajouterSemaines(4),
+        style:{ background:'rgba(255,164,32,.1)', border:'1px solid rgba(255,164,32,.3)', color:'#FFA420', fontWeight:700 } }, '+ 4 semaines'),
+      React.createElement('span', { style:{ fontSize:11, color:'rgba(255,255,255,.35)' } },
+        weeks.length + ' semaines' + (dateDebut ? ' · jusqu\'au ' + (() => { const d = new Date(dateDebut); d.setDate(d.getDate() + weeks.length * 7 - 1); return d.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }); })() : ''))
+    ) : null
   );
 
   return _h`<div>
@@ -1066,9 +1075,9 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
             ${(() => {
               const rows = [];
               const MOIS_SIZE = 4;
-              for (let m = 0; m < 11; m++) {
+              for (let m = 0; m < Math.ceil(weeks.length / MOIS_SIZE); m++) {
                 const start = m * MOIS_SIZE;
-                const end = Math.min(start + MOIS_SIZE, 44);
+                const end = Math.min(start + MOIS_SIZE, weeks.length);
                 const moisWeeks = weeks.slice(start, end);
                 const moisH = moisWeeks.reduce((a,w) => a+(w.heures||0), 0);
                 const moisLabel = dateDebut
@@ -1152,9 +1161,9 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
 
         // Grouper par mois (groupes de 4 semaines = approx)
         const mois = [];
-        for (let m = 0; m < 11; m++) {
+        for (let m = 0; m < Math.ceil(weeks.length / 4); m++) {
           const start = m * 4;
-          const end = Math.min(start + 4, 44);
+          const end = Math.min(start + 4, weeks.length);
           const sems = weeks.slice(start, end);
           const hTotal = sems.reduce((a,w) => a + (w.heures||0), 0);
           const label = dateDebut
@@ -1246,7 +1255,7 @@ function PersoPlanifView({ player, setDb, isCoach, firebasePath }) {
         </div>
         <div style=${{ display:'flex', gap:6 }}>
           ${selWeek > 0 ? _h`<button class="btn btn-sm" onClick=${() => setSelWeek(selWeek-1)}>← Préc.</button>` : null}
-          ${selWeek < 43 ? _h`<button class="btn btn-sm" onClick=${() => setSelWeek(selWeek+1)}>Suiv. →</button>` : null}
+          ${selWeek < weeks.length - 1 ? _h`<button class="btn btn-sm" onClick=${() => setSelWeek(selWeek+1)}>Suiv. →</button>` : null}
           <button onClick=${() => setSelWeek(null)} style=${{ background:'none', border:'none', color:'rgba(255,255,255,.35)', fontSize:18, cursor:'pointer' }}>×</button>
         </div>
       </div>
