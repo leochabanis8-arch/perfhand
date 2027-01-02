@@ -1,8 +1,8 @@
-// PerfHand v1789816000
-console.log("PerfHand v1789816000 - chargement...");
+// PerfHand — la version de référence est la variable VER ci-dessous (seule valeur à changer).
+console.log("PerfHand - chargement...");
 // Force cache bust: si version en cache différente, reload
 (function() {
-  var VER = "1790800000";
+  var VER = "1790900000";
   var stored = sessionStorage.getItem("perfhand_ver");
   if (stored && stored !== VER) { sessionStorage.setItem("perfhand_ver", VER); window.location.reload(true); }
   else { sessionStorage.setItem("perfhand_ver", VER); }
@@ -33,8 +33,14 @@ console.log("PerfHand v1789816000 - chargement...");
     fetch(window.location.href, { cache: 'no-store' })
       .then(function(r) { return r.text(); })
       .then(function(html) {
-        var m = html.match(/PerfHand v(\d+)/);
+        // On lit la variable VER de la version en ligne (avant : le commentaire « PerfHand v… » d'en-tête,
+        // jamais mis à jour → versions toujours « différentes » → rechargement en boucle).
+        var m = html.match(/var VER = "(\d+)"/);
         if (m && m[1] !== VER) {
+          // Garde-fou anti-boucle : une seule tentative de rechargement par version détectée et par onglet
+          // (si le cache du navigateur resservait l'ancienne page, on ne recharge pas sans fin).
+          if (sessionStorage.getItem('perfhand_recharge_vers') === m[1]) return;
+          sessionStorage.setItem('perfhand_recharge_vers', m[1]);
           if (window.__perfhandBusy) {
             console.warn('[PerfHand] Nouvelle version détectée (' + m[1] + ') mais saisie en cours — rechargement différé.');
             window.__perfhandPendingVersion = true;
